@@ -211,6 +211,10 @@
               <Icon name="heroicons:check-circle" class="w-4 h-4" />
               <span>{{ emailSuccessMessage }}</span>
             </p>
+            <p v-if="emailErrorMessage" class="text-xs text-rose-600 dark:text-rose-400 font-bold flex items-center gap-1.5">
+              <Icon name="heroicons:exclamation-circle" class="w-4 h-4" />
+              <span>{{ emailErrorMessage }}</span>
+            </p>
           </div>
 
           <!-- Bottom Navigation Links -->
@@ -300,6 +304,14 @@
         <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
           Aucun identifiant de transaction n'a été transmis. Si vous avez été débité, veuillez contacter le support avec votre référence.
         </p>
+        <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/70 max-w-lg mx-auto flex items-center gap-3 text-left">
+          <div class="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center shrink-0">
+            <Icon name="heroicons:phone" class="w-5 h-5 text-amber-600 dark:text-amber-400" />
+          </div>
+          <p class="text-xs text-amber-900 dark:text-amber-200 font-bold leading-relaxed">
+            En cas de problème de paiement, veuillez contacter le numéro vert de la SATIM <strong>3020</strong>.
+          </p>
+        </div>
         <nuxt-link
           to="/"
           class="inline-block py-3 px-6 rounded-xl bg-primary text-white font-black text-xs uppercase tracking-wider shadow-md"
@@ -334,6 +346,7 @@ const showEmailBox = ref(false);
 const recipientEmail = ref('');
 const isSendingEmail = ref(false);
 const emailSuccessMessage = ref('');
+const emailErrorMessage = ref('');
 
 // Certified Receipt State
 const receipt = ref({
@@ -446,6 +459,7 @@ const sendEmailReceipt = async () => {
 
   isSendingEmail.value = true;
   emailSuccessMessage.value = '';
+  emailErrorMessage.value = '';
 
   try {
     const payload = {
@@ -455,15 +469,20 @@ const sendEmailReceipt = async () => {
     };
 
     const res = await sendApi('/payment/cib/send-receipt', payload, 'POST', {
+      silent: true,
       headers: paymentToken ? { 'X-Payment-Token': paymentToken } : {},
     });
-    emailSuccessMessage.value = res?.message || `Le reçu a été envoyé avec succès à ${recipientEmail.value}`;
+    if (res?.status === 'error' || res?.data?.success === false) {
+      emailErrorMessage.value = res?.message || "Impossible d'envoyer le reçu par e-mail. Veuillez réessayer.";
+      return;
+    }
+    emailSuccessMessage.value = res?.message || `Le reçu officiel PDF a été envoyé avec succès à ${recipientEmail.value}`;
     setTimeout(() => {
       showEmailBox.value = false;
     }, 4000);
   } catch (err) {
     console.error('Send email error:', err);
-    alert(err?.message || "Impossible d'envoyer le reçu par e-mail. Veuillez réessayer.");
+    emailErrorMessage.value = err?.message || "Impossible d'envoyer le reçu par e-mail. Veuillez réessayer.";
   } finally {
     isSendingEmail.value = false;
   }
@@ -511,7 +530,7 @@ onMounted(async () => {
       // CASE 2: REJECTED / CANCELLED / EXPIRED / SUPPLIER COMPENSATION
       state.value = 'rejected';
       rejection.value = {
-        message: data?.message || 'Votre transaction a été rejetée / تم رفض معاملتك',
+        message: data?.message || 'Votre transaction a été rejetée',
         respCode_desc: data?.respCode_desc || '',
         actionCodeDescription: data?.actionCodeDescription || '',
         orderId: data?.orderId || cibId,

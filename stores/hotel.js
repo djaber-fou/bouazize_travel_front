@@ -262,7 +262,7 @@ export const useHotelStore = defineStore('hotel', {
         }
       } catch (err) {
         if (mySeq !== searchSeq) return;
-        this.searchError = err?.response?.data?.message ?? 'حدث خطأ أثناء البحث';
+        this.searchError = err?.response?.data?.message ?? 'Une erreur est survenue lors de la recherche. Veuillez réessayer.';
         this.lastSearchKey = null;
       } finally {
         if (mySeq === searchSeq) this.loadingSearch = false;
