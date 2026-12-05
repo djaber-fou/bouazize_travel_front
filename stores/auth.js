@@ -8,6 +8,15 @@ export const useAuthStore = defineStore('auth',{
     persist: true,
     getters: {
         isAdmin: (state) => state.User?.role === 'admin' || (Array.isArray(state.User?.roles) && state.User.roles.some(r => (typeof r === 'string' ? r : r.name) === 'admin')),
+        isStudentVisaAdmin: (state) => state.User?.role === 'student_visa_admin' || (Array.isArray(state.User?.roles) && state.User.roles.some(r => (typeof r === 'string' ? r : r.name) === 'student_visa_admin')),
+        canAccessAdminPanel: (state) => {
+            const role = state.User?.role
+            if (role === 'admin' || role === 'student_visa_admin') return true
+            if (Array.isArray(state.User?.roles)) {
+                return state.User.roles.some(r => ['admin', 'student_visa_admin'].includes(typeof r === 'string' ? r : r?.name))
+            }
+            return false
+        },
         isBusiness: (state) => {
             const r = (state.User?.role || '').toString().toLowerCase()
             if (['business', 'b2b', 'client_b2b'].includes(r)) return true
@@ -44,6 +53,8 @@ export const useAuthStore = defineStore('auth',{
                 
                 if (this.User.role === 'admin') {
                     navigateTo('/x8dj29msk')
+                } else if (this.User.role === 'student_visa_admin') {
+                    navigateTo('/v1p2l3m4k')
                 } else {
                     navigateTo('/')
                 }
@@ -95,6 +106,8 @@ export const useAuthStore = defineStore('auth',{
             
             if (this.User.role === 'admin') {
                 navigateTo('/x8dj29msk')
+            } else if (this.User.role === 'student_visa_admin') {
+                navigateTo('/v1p2l3m4k')
             } else {
                 navigateTo('/')
             }
@@ -132,7 +145,7 @@ export const useAuthStore = defineStore('auth',{
             try {
                 const role = this.User?.role
                 // Choose correct profile endpoint based on role
-                const endpoint = role === 'admin' 
+                const endpoint = (role === 'admin' || role === 'student_visa_admin')
                     ? '/admin/profile' 
                     : '/profile'
                 const response = await sendApi(endpoint, null, 'GET', { silent: true })

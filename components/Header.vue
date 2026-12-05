@@ -58,6 +58,14 @@
                                             <span>Visa</span>
                                         </nuxt-link>
                                         <nuxt-link 
+                                            to="/services/visa?category=student" 
+                                            class="dropdown-item"
+                                            @click="showServices = false"
+                                        >
+                                            <Icon name="i-heroicons-academic-cap" class="w-4 h-4 text-primary" />
+                                            <span>Visa d'Études</span>
+                                        </nuxt-link>
+                                        <nuxt-link 
                                             to="/services/omra" 
                                             class="dropdown-item"
                                             @click="showServices = false"
@@ -346,6 +354,17 @@
                                     </nuxt-link>
 
                                     <nuxt-link 
+                                        to="/services/visa?category=student" 
+                                        class="mobile-drawer-sublink"
+                                        @click="showMenu = false"
+                                    >
+                                        <div class="flex items-center gap-2.5">
+                                            <Icon name="i-heroicons-academic-cap" class="w-4 h-4 text-primary" />
+                                            <span>Visa d'Études</span>
+                                        </div>
+                                    </nuxt-link>
+
+                                    <nuxt-link 
                                         to="/services/omra" 
                                         class="mobile-drawer-sublink"
                                         @click="showMenu = false"
@@ -404,7 +423,7 @@
                                     </div>
                                     <div class="min-w-0 flex-1">
                                         <p class="text-sm font-bold text-secondary dark:text-white truncate">{{ user?.name }}</p>
-                                        <p class="text-xs text-gray-500 dark:text-gray-400 truncate">{{ user?.email || (user?.role === 'admin' ? 'Administrateur' : 'Client') }}</p>
+                                        <p class="text-xs text-gray-500 dark:text-gray-400 truncate">{{ user?.email || (user?.role === 'admin' ? 'Administrateur' : user?.role === 'student_visa_admin' ? "Responsable Visa d'Études" : 'Client') }}</p>
                                     </div>
                                 </div>
 
@@ -615,6 +634,8 @@ const menuItems = computed(() => {
     if (user.value?.role === "admin") {
         items.push({ link: "/x8dj29msk", text: "Tableau de bord", icon: 'i-heroicons-squares-2x2' });
         items.push({ link: "/h0t1e2l3s", text: "Gestion Hôtels", icon: 'i-heroicons-building-office-2' });
+    } else if (user.value?.role === "student_visa_admin") {
+        items.push({ link: "/v1p2l3m4k", text: "Commandes Visa d'Études", icon: 'i-heroicons-academic-cap' });
     }
 
     // Always provide "Mes commandes" so all users (clients & admin) can access their orders

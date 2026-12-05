@@ -25,13 +25,33 @@
                     
                     <div class="flex flex-col gap-3 w-full">
                         <div class="flex flex-wrap gap-2">
+                            <UBadge
+                                v-if="service === 'visa' && offer?.category === 'student'"
+                                size="md"
+                                color="primary"
+                                variant="solid"
+                                class="font-bold shadow-sm rounded-none"
+                            >
+                                <UIcon name="i-heroicons-academic-cap" class="w-4 h-4 mr-1" />
+                                Visa d'Études
+                            </UBadge>
+                            <UBadge
+                                v-else-if="service === 'visa'"
+                                size="md"
+                                color="neutral"
+                                variant="soft"
+                                class="font-bold shadow-sm rounded-none"
+                            >
+                                <UIcon name="i-heroicons-ticket" class="w-4 h-4 mr-1" />
+                                Visa Classique
+                            </UBadge>
                             <UBadge size="md" class="font-bold shadow-sm" variant="subtle" :color="guaranteeColor(offer?.guarantee)">
                                 <UIcon name="i-heroicons-shield-check" class="w-4 h-4 mr-1" v-if="offer?.guarantee !== 'without'" />
                                 {{ guaranteeValue(offer?.guarantee) }}
                             </UBadge>
                             <UBadge size="md" color="gray" variant="solid" class="font-medium shadow-sm">
                                 <UIcon name="i-heroicons-clock" class="w-4 h-4 mr-1" />
-                                {{ offer?.duration || 'Séjour complet' }}
+                                {{ offer?.duration || (service === 'visa' ? 'Traitement rapide' : 'Séjour complet') }}
                             </UBadge>
                         </div>
 
@@ -74,8 +94,12 @@
                 <!-- Right: Booking Form -->
                 <div class="lg:col-span-7 w-full pb-10 flex flex-col gap-8">
                     <div class="flex flex-col gap-2">
-                        <h2 class="text-3xl font-bold text-secondary">Réserver cette offre</h2>
-                        <p class="text-gray-500">Configurez votre séjour et sélectionnez le type de chambre souhaité.</p>
+                        <h2 class="text-3xl font-bold text-secondary dark:text-white">
+                            {{ service === 'visa' && offer?.category === 'student' ? "Demander ce Visa d'Études" : (service === 'visa' ? 'Demander ce Visa' : 'Réserver cette offre') }}
+                        </h2>
+                        <p class="text-gray-500">
+                            {{ service === 'visa' ? 'Consultez les détails et conditions ci-dessous, puis joignez vos documents requis.' : 'Configurez votre séjour et sélectionnez le type de chambre souhaité.' }}
+                        </p>
                     </div>
 
                     <!-- Offer Presentation / Bio (Server-Sanitized Rich Text) -->
@@ -84,8 +108,10 @@
                         class="flex flex-col gap-3 bg-white dark:bg-slate-900 p-6 rounded-none border border-gray-100 dark:border-slate-800 shadow-sm"
                     >
                         <div class="font-bold text-secondary dark:text-white text-lg flex items-center gap-2 border-b border-gray-100 dark:border-slate-800 pb-3">
-                            <UIcon name="i-heroicons-document-text" class="text-primary w-5 h-5" />
-                            <span>Présentation &amp; Programme de l'offre</span>
+                            <UIcon :name="service === 'visa' && offer?.category === 'student' ? 'i-heroicons-academic-cap' : 'i-heroicons-document-text'" class="text-primary w-5 h-5" />
+                            <span>
+                                {{ service === 'visa' && offer?.category === 'student' ? "Description & Conditions du Visa d'Études" : (service === 'visa' ? 'Description & Détails du Visa' : "Présentation & Programme de l'offre") }}
+                            </span>
                         </div>
                         <div
                             dir="auto"
@@ -250,7 +276,7 @@
                         <div class="font-bold text-secondary text-lg flex items-center justify-between border-b border-gray-100 dark:border-slate-800 pb-3">
                             <div class="flex items-center gap-2">
                                 <UIcon name="i-heroicons-users" class="text-primary w-5 h-5"/>
-                                <span>2. Nombre de Voyageurs</span>
+                                <span>{{ hasRooms ? '2. Nombre de Voyageurs' : (service === 'visa' ? '1. Nombre de Demandeurs' : '1. Nombre de Voyageurs') }}</span>
                             </div>
                             <UBadge color="gray" variant="soft" size="xs" class="font-bold">
                                 Total : {{ totalPassengers }} voyageur{{ totalPassengers > 1 ? 's' : '' }}

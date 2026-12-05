@@ -4,7 +4,7 @@
     >
         <!-- Sidebar Top Header / Brand Banner -->
         <div class="h-16 px-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center shrink-0 justify-between md:justify-start">
-            <nuxt-link to="/x8dj29msk" class="flex items-center gap-2.5 overflow-hidden" :class="isCollapsed ? 'md:mx-auto' : ''">
+            <nuxt-link :to="isStudentVisaOnly ? '/v1p2l3m4k' : '/x8dj29msk'" class="flex items-center gap-2.5 overflow-hidden" :class="isCollapsed ? 'md:mx-auto' : ''">
                 <div class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800/80 p-1 flex items-center justify-center shrink-0 border border-slate-200/70 dark:border-slate-700/60 shadow-xs">
                     <img src="/images/logo/bouazize-logo-light.png" class="w-full h-full object-contain block dark:hidden" alt="Bouazize Logo"/>
                     <img src="/images/logo/bouazize-logo-dark.png" class="w-full h-full object-contain hidden dark:block" alt="Bouazize Logo"/>
@@ -14,7 +14,7 @@
                         Bouazize <span class="text-primary">Travel</span>
                     </span>
                     <span class="text-[9px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                        Espace Admin
+                        {{ isStudentVisaOnly ? "Visa d'Études" : 'Espace Admin' }}
                     </span>
                 </div>
             </nuxt-link>
@@ -189,6 +189,7 @@ const route = useRoute()
 const authStore = useAuthStore()
 
 const user = computed(() => authStore.User)
+const isStudentVisaOnly = computed(() => authStore.isStudentVisaAdmin && !authStore.isAdmin)
 const userInitial = computed(() => user.value?.name ? user.value.name.charAt(0).toUpperCase() : 'A')
 
 const expandedMenus = ref({
@@ -197,7 +198,7 @@ const expandedMenus = ref({
     'Voyage Organisé': false
 })
 
-const navigationGroups = [
+const adminNavigationGroups = [
     {
         title: 'Vue d\'ensemble',
         items: [
@@ -279,6 +280,24 @@ const navigationGroups = [
     }
 ]
 
+const navigationGroups = computed(() => {
+    if (isStudentVisaOnly.value) {
+        return [
+            {
+                title: "Gestion Visa d'Études",
+                items: [
+                    {
+                        label: "Commandes Visa d'Études",
+                        icon: 'i-heroicons-academic-cap',
+                        to: '/v1p2l3m4k'
+                    }
+                ]
+            }
+        ]
+    }
+    return adminNavigationGroups
+})
+
 const isRouteActive = (toPath) => {
     return route.path === toPath || (toPath !== '/' && route.path.startsWith(toPath))
 }
@@ -297,7 +316,7 @@ const logout = async () => {
 }
 
 onMounted(() => {
-    navigationGroups.forEach(group => {
+    navigationGroups.value.forEach(group => {
         group.items.forEach(item => {
             if (item.children && isChildActive(item.children)) {
                 expandedMenus.value[item.label] = true

@@ -14,7 +14,9 @@
 
                 <!-- Page Breadcrumb & Title -->
                 <div class="flex items-center gap-1.5 sm:gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200 min-w-0">
-                    <span class="hidden sm:inline text-slate-400 dark:text-slate-500 font-medium">Administration</span>
+                    <span class="hidden sm:inline text-slate-400 dark:text-slate-500 font-medium">
+                        {{ isStudentVisaOnly ? "Espace Visa d'Études" : 'Administration' }}
+                    </span>
                     <UIcon name="i-heroicons-chevron-right-20-solid" class="hidden sm:inline w-4 h-4 text-slate-300 dark:text-slate-600 shrink-0" />
                     <span class="font-bold bg-primary/10 text-primary border border-primary/20 px-2.5 sm:px-3 py-1 rounded-lg text-[11px] sm:text-xs uppercase tracking-wider shadow-2xs truncate">
                         {{ currentPageTitle }}
@@ -59,7 +61,7 @@
                         </div>
                         <div class="hidden lg:flex flex-col text-left">
                             <span class="text-xs font-bold text-slate-800 dark:text-slate-200 leading-tight">{{ authStore.User?.name || 'Admin' }}</span>
-                            <span class="text-[10px] text-slate-400 dark:text-slate-500 font-medium">Administrateur</span>
+                            <span class="text-[10px] text-slate-400 dark:text-slate-500 font-medium">{{ roleLabel }}</span>
                         </div>
                         <UIcon 
                             name="i-heroicons-chevron-down-20-solid" 
@@ -77,11 +79,11 @@
                             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl rounded-2xl overflow-hidden">
                                 <!-- Profile Header -->
                                 <div class="p-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/40">
-                                    <p class="text-xs font-bold text-slate-900 dark:text-white truncate">{{ authStore.User?.name || 'Administrateur' }}</p>
+                                    <p class="text-xs font-bold text-slate-900 dark:text-white truncate">{{ authStore.User?.name || roleLabel }}</p>
                                     <p class="text-[11px] text-slate-400 dark:text-slate-500 truncate">{{ authStore.User?.email }}</p>
                                     <div class="mt-2">
                                         <span class="inline-block px-2.5 py-0.5 text-[10px] font-bold rounded-md bg-primary/20 text-primary border border-primary/30 uppercase tracking-wider">
-                                            Administrateur
+                                            {{ roleLabel }}
                                         </span>
                                     </div>
                                 </div>
@@ -189,6 +191,9 @@ const userInitial = computed(() => {
     return authStore.User?.name ? authStore.User.name.charAt(0).toUpperCase() : 'A';
 });
 
+const isStudentVisaOnly = computed(() => authStore.isStudentVisaAdmin && !authStore.isAdmin);
+const roleLabel = computed(() => (isStudentVisaOnly.value ? "Responsable Visa d'Études" : 'Administrateur'));
+
 // Admin Profile Dropdown State
 const showAdminMenu = ref(false);
 const adminMenuRef = ref(null);
@@ -220,7 +225,7 @@ const currentPageTitle = computed(() => {
     if (path.includes('/p9q8w7e6r')) return 'Fournisseurs';
     if (path.includes('/c1m2n3b4v')) return 'Pays';
     if (path.includes('/v0o9i8u7y')) return 'Visa - Offres';
-    if (path.includes('/v1p2l3m4k')) return 'Visa - Commandes';
+    if (path.includes('/v1p2l3m4k')) return isStudentVisaOnly.value ? "Visa d'Études - Commandes" : 'Visa - Commandes';
     if (path.includes('/o0m9r8a7o')) return 'Omra - Offres';
     if (path.includes('/o1m2r3a4o')) return 'Omra - Commandes';
     if (path.includes('/v0o9y8a7o')) return 'Voyage Organisé - Offres';

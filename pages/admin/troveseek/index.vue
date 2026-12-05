@@ -120,6 +120,7 @@
             <option value="/services/omra">Offres Omra (/services/omra)</option>
             <option value="/services/voyage_organise">Voyages Organisés (/services/voyage_organise)</option>
             <option value="/services/visa">Demandes de Visa (/services/visa)</option>
+            <option value="/services/visa?category=student">Visa d'Études (/services/visa?category=student)</option>
           </select>
         </div>
 
@@ -353,7 +354,8 @@ const generatedTrackingUrl = computed(() => {
   if (linkBuilder.value.code?.trim()) {
     params.set('code', linkBuilder.value.code.trim().toUpperCase())
   }
-  return `${origin}${cleanPath}?${params.toString()}`
+  const sep = cleanPath.includes('?') ? '&' : '?'
+  return `${origin}${cleanPath}${sep}${params.toString()}`
 })
 
 async function copyText(text, msg) {

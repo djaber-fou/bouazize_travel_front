@@ -1,84 +1,168 @@
 <template>
     <div class="w-full space-y-4 pb-4">
         <div class="flex flex-col gap-5">
-            <div class="flex justify-between">
-                <UInput 
-                v-model="search"
-                icon="i-lucide-search" 
-                size="md" 
-                variant="outline" 
-                placeholder="Rechercher..."
-                @update:model-value="getOffers"
+            <div class="flex flex-col sm:flex-row justify-between gap-3">
+                <div class="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+                    <UInput
+                        v-model="search"
+                        icon="i-lucide-search"
+                        size="md"
+                        variant="outline"
+                        placeholder="Rechercher une offre ou un pays..."
+                        class="w-full sm:w-72"
+                    />
+                    <USelect
+                        v-model="categoryFilter"
+                        value-key="value"
+                        :items="categoryFilterOptions"
+                        size="md"
+                        class="w-full sm:w-52"
+                        placeholder="Catégorie"
+                    />
+                </div>
+                <UButton
+                    @click="openForm"
+                    :ui="{leadingIcon:'text-neutral'}"
+                    class="font-bold w-fit"
+                    icon="i-material-symbols-add-2"
+                    label="Ajouter une offre"
                 />
-                <UButton @click="openForm" :ui="{leadingIcon:'text-neutral'}" class="font-bold" icon="i-material-symbols-add-2" label="Ajouter"/>
             </div>
             <div class="overflow-x-auto bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 shadow-sm">
                 <UTable
-                :sticky="true"
-                ref="table"
-                v-model:pagination="pagination"
-                :data="data"
-                :columns="columns"
-                :loading="loading && !data.length"
-                :empty="loading?'chargement en cours...':'Données non trouvées'"
-                class="w-full"
+                    :sticky="true"
+                    ref="table"
+                    v-model:pagination="pagination"
+                    :data="data"
+                    :columns="columns"
+                    :loading="loading && !data.length"
+                    :empty="loading?'chargement en cours...':'Données non trouvées'"
+                    class="w-full"
                 />
             </div>
-        
-                <div class="flex justify-center border-t border-default pt-4">
-                    <UPagination
+
+            <div class="flex justify-center border-t border-default pt-4">
+                <UPagination
                     :default-page="(table?.tableApi?.getState().pagination.pageIndex || 0) + 1"
                     :items-per-page="table?.tableApi?.getState().pagination.pageSize"
                     :total="table?.tableApi?.getState().pagination.totalItems"
                     @update:page="onPageChange"
-                        
-                    />
-                </div>
+                />
             </div>
-        <USlideover fullscreen v-model:open="open" 
-        :title="action==='Ajouter'?'Ajouter un Pay':'Modifier le Pay'" 
-        close-icon="i-lucide-arrow-right" :close="{
-        color: 'secondary',
-        class:'cursor-pointer',
-        }">
+        </div>
+
+        <USlideover
+            fullscreen
+            v-model:open="open"
+            :title="action === 'Ajouter' ? 'Ajouter une offre Visa' : 'Modifier l\'offre Visa'"
+            close-icon="i-lucide-arrow-right"
+            :close="{
+                color: 'secondary',
+                class: 'cursor-pointer',
+            }"
+            :ui="{
+                content: 'w-screen max-w-4xl max-w-full',
+                width: 'max-w-4xl',
+                body: 'p-6 sm:p-8'
+            }"
+        >
             <template #body>
-                <div class="flex flex-col gap-10">
-                    <UFormField v-if="action=='Modifier'" :ui="{label:'text-secondary'}" label="Disponibilité" name="available">
-                        <USwitch v-model="offer.available" />
-                    </UFormField>
-                    <UFormField :ui="{label:'text-secondary'}" label="Pay" name="country">
-                        <USelectMenu placeholder="Pay" @change="()=>offer.country_id = country.value" v-model:search-term="searchCountry" v-model="country" :avatar="country?.avatar" :items="countries" class="lg:w-100 md:w-80 w-60" />
-                    </UFormField>
-                    <UFormField :ui="{label:'text-secondary'}" label="Fournisseur" name="country_id">
-                        <USelectMenu placeholder="Fournisseur" @change="()=>offer.provider_id = provider.value" v-model:search-term="searchProvider" v-model="provider" :avatar="provider?.avatar" :items="providers" class="lg:w-100 md:w-80 w-60" />
-                    </UFormField>
-                    <UFormField :ui="{label:'text-secondary'}" label="Nom" name="name">
-                        <UInput placeholder="Nom" v-model="offer.offer_name" class="lg:w-100 md:w-80 w-60"/>
-                    </UFormField>
-                    <UFormField :ui="{label:'text-secondary'}" label="Durée" name="duration">
-                        <UInput placeholder="Durée" v-model="offer.duration" class="lg:w-100 md:w-80 w-60"/>
-                    </UFormField>
-                    <UFormField :ui="{label:'text-secondary'}" label="Garantie" name="guarantee">
-                        <USelect placeholder="Type" v-model="offer.guarantee" :items="guaranteeTypes" class="lg:w-100 md:w-80 w-60" />
-                    </UFormField>
-                    <UFormField :ui="{label:'text-secondary'}" label="Prix d'achat" name="purchase_price">
-                        <UInput placeholder="0.00" v-model="offer.purchase_price" class="lg:w-100 md:w-80 w-60"/>
-                    </UFormField>
-                    <UFormField :ui="{label:'text-secondary'}" label="Prix entreprise" name="business_price">
-                        <UInput placeholder="0.00" v-model="offer.b2b_price" class="lg:w-100 md:w-80 w-60"/>
-                    </UFormField>
-                    <UFormField :ui="{label:'text-secondary'}" label="Prix individuel" name="individual_price">
-                        <UInput placeholder="0.00" v-model="offer.b2c_price" class="lg:w-100 md:w-80 w-60"/>
-                    </UFormField>
-                    <UFormField :ui="{label:'text-primary font-bold'}" label="Part TroveSeek B2C / Individuel (DZD)" name="troveseek_commission">
-                        <UInput type="number" min="0" placeholder="Ex: 3000" v-model="offer.troveseek_commission" class="lg:w-100 md:w-80 w-60"/>
-                    </UFormField>
-                    <UFormField :ui="{label:'text-primary font-bold'}" label="Part TroveSeek B2B / Entreprise (DZD)" name="troveseek_commission_b2b">
-                        <UInput type="number" min="0" placeholder="Ex: 1500" v-model="offer.troveseek_commission_b2b" class="lg:w-100 md:w-80 w-60"/>
-                    </UFormField>
-                    <UFormField :ui="{label:'text-secondary'}" label="Documents" name="documents">
+                <div class="flex flex-col gap-6 max-w-3xl mx-auto pb-12">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <UFormField v-if="action=='Modifier'" :ui="{label:'text-secondary font-bold'}" label="Disponibilité" name="available" class="md:col-span-2">
+                            <USwitch v-model="offer.available" />
+                        </UFormField>
+
+                        <UFormField :ui="{label:'text-secondary font-bold'}" label="Catégorie de Visa" name="category">
+                            <USelect
+                                placeholder="Catégorie"
+                                value-key="value"
+                                v-model="offer.category"
+                                :items="categoryOptions"
+                                class="w-full"
+                            />
+                        </UFormField>
+
+                        <UFormField :ui="{label:'text-secondary font-bold'}" label="Pays" name="country">
+                            <USelectMenu
+                                placeholder="Pays"
+                                @change="() => offer.country_id = country?.value"
+                                v-model:search-term="searchCountry"
+                                v-model="country"
+                                :avatar="country?.avatar"
+                                :items="countries"
+                                class="w-full"
+                            />
+                        </UFormField>
+
+                        <UFormField :ui="{label:'text-secondary font-bold'}" label="Fournisseur" name="provider_id">
+                            <USelectMenu
+                                placeholder="Fournisseur"
+                                @change="() => offer.provider_id = provider?.value"
+                                v-model:search-term="searchProvider"
+                                v-model="provider"
+                                :avatar="provider?.avatar"
+                                :items="providers"
+                                class="w-full"
+                            />
+                        </UFormField>
+
+                        <UFormField :ui="{label:'text-secondary font-bold'}" label="Nom de l'offre" name="name">
+                            <UInput placeholder="Ex: Visa d'Études France - Campus France" v-model="offer.offer_name" class="w-full"/>
+                        </UFormField>
+
+                        <UFormField :ui="{label:'text-secondary font-bold'}" label="Durée / Délai" name="duration">
+                            <UInput placeholder="Ex: 15 à 30 jours" v-model="offer.duration" class="w-full"/>
+                        </UFormField>
+
+                        <UFormField :ui="{label:'text-secondary font-bold'}" label="Garantie" name="guarantee">
+                            <USelect placeholder="Type de garantie" v-model="offer.guarantee" :items="guaranteeTypes" class="w-full" />
+                        </UFormField>
+
+                        <UFormField :ui="{label:'text-secondary font-bold'}" label="Prix d'achat (DZD)" name="purchase_price">
+                            <UInput placeholder="0.00" v-model="offer.purchase_price" class="w-full"/>
+                        </UFormField>
+
+                        <UFormField :ui="{label:'text-secondary font-bold'}" label="Prix entreprise B2B (DZD)" name="business_price">
+                            <UInput placeholder="0.00" v-model="offer.b2b_price" class="w-full"/>
+                        </UFormField>
+
+                        <UFormField :ui="{label:'text-secondary font-bold'}" label="Prix individuel B2C (DZD)" name="individual_price">
+                            <UInput placeholder="0.00" v-model="offer.b2c_price" class="w-full"/>
+                        </UFormField>
+
+                        <UFormField :ui="{label:'text-primary font-bold'}" label="Part TroveSeek B2C / Individuel (DZD)" name="troveseek_commission">
+                            <UInput type="number" min="0" placeholder="Ex: 3000" v-model="offer.troveseek_commission" class="w-full"/>
+                        </UFormField>
+
+                        <UFormField :ui="{label:'text-primary font-bold'}" label="Part TroveSeek B2B / Entreprise (DZD)" name="troveseek_commission_b2b">
+                            <UInput type="number" min="0" placeholder="Ex: 1500" v-model="offer.troveseek_commission_b2b" class="w-full"/>
+                        </UFormField>
+                    </div>
+
+                    <!-- Rich-Text Bio / Description -->
+                    <div class="pt-4 border-t border-gray-100 dark:border-slate-800 space-y-2">
+                        <label class="block text-sm font-bold text-secondary dark:text-white">
+                            Description détaillée (Bio)
+                        </label>
+                        <p class="text-xs text-gray-500">
+                            Présentez les conditions, détails du programme, délais ou avantages de ce visa (idéal pour Visa d'Études). Prend en charge le français et l'arabe.
+                        </p>
+                        <RichTextEditor
+                            v-model="offer.bio"
+                            placeholder="Décrivez les conditions d'admission, l'accompagnement inclus, les délais de traitement et toute information utile..."
+                        />
+                    </div>
+
+                    <!-- Documents Required -->
+                    <UFormField :ui="{label:'text-secondary font-bold'}" label="Documents requis" name="documents">
                         <div class="flex flex-col gap-3">
-                            <UInput placeholder="Document" v-model="newDocument" class="lg:w-100 md:w-80 w-60">
+                            <UInput
+                                placeholder="Ex: Passeport, Attestation d'inscription, Relevé de notes..."
+                                v-model="newDocument"
+                                class="w-full"
+                                @keyup.enter.prevent="addDocument"
+                            >
                                 <template #trailing>
                                     <UButton
                                         color=""
@@ -86,36 +170,41 @@
                                         variant=""
                                         size="sm"
                                         icon="i-lucide-plus"
-                                        aria-label="Clear input"
+                                        aria-label="Ajouter un document"
                                         @click="addDocument"
                                     />
                                 </template>
                             </UInput>
-                            <div class="w-full flex gap-3">
-                                <div class="" v-for="(newDocument, index) in offer.documents" :key="index">
-                                    <div class="flex gap-1 items-center bg-secondary py-1 px-2 rounded-none text-white font-bold">
-                                        <div>
-                                            {{ newDocument}}
-                                        </div>
-                                        <UIcon @click="removeDocument(index)" name="i-material-symbols-close"/>
+                            <div class="w-full flex flex-wrap gap-2">
+                                <div v-for="(docLabel, index) in offer.documents" :key="index">
+                                    <div class="flex gap-2 items-center bg-secondary py-1.5 px-3 rounded-none text-white text-xs font-bold">
+                                        <span>{{ docLabel }}</span>
+                                        <UIcon @click="removeDocument(index)" name="i-material-symbols-close" class="cursor-pointer hover:text-primary"/>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </UFormField>
-                    <UButton @click="()=>{
-                        if(action === 'Modifier'){
-                            console.log('true')
-                            updateOffer(offer.id)
-                        }else{
-                            console.log('false')
-                            addOffer()
-                        }
-                    }" :loading="loading" loading-icon="i-lucide-loader-circle" :label="action" class="w-fit font-bold"/>
+
+                    <div class="pt-2">
+                        <UButton
+                            @click="() => {
+                                if (action === 'Modifier') {
+                                    updateOffer(offer.id)
+                                } else {
+                                    addOffer()
+                                }
+                            }"
+                            :loading="loading"
+                            loading-icon="i-lucide-loader-circle"
+                            :label="action === 'Modifier' ? 'Enregistrer les modifications' : 'Créer l\'offre'"
+                            class="w-fit font-bold px-6"
+                        />
+                    </div>
                 </div>
             </template>
         </USlideover>
-  </div>
+    </div>
 </template>
 
 <script setup>
@@ -123,68 +212,64 @@ import { h, resolveComponent } from 'vue'
 import { refDebounced } from '#imports'
 import { UIcon } from '#components'
 import ExpandableTitle from '~/components/common/ExpandableTitle.vue'
-const UAvatar = resolveComponent('UAvatar')
-const UBadge = resolveComponent('UBadge')
-definePageMeta({
-    layout:"admin",
-    // 
-})
+import RichTextEditor from '~/components/common/RichTextEditor.vue'
 
+const UBadge = resolveComponent('UBadge')
+
+definePageMeta({
+    layout: 'admin',
+})
 
 const open = ref(false)
 
-const openForm = ()=>{
-    action.value = "Ajouter"
-    open.value = true
-    offer.value = {
-        id:null,
-        country_id:null,
-        provider_id:null,
-        offer_name:null,
-        duration:null,
-        available:false,
-        guarantee:null,
-        purchase_price:null,
-        b2b_price:null,
-        b2c_price:null,
-        troveseek_commission:0,
-        troveseek_commission_b2b:0,
-        documents:[],
-    }
-}
-const offer = ref({
-    id:null,
-    country_id:null,
-    provider_id:null,
-    offer_name:null,
-    duration:null,
-    available:false,
-    guarantee:null,
-    purchase_price:null,
-    b2b_price:null,
-    b2c_price:null,
-    troveseek_commission:0,
-    troveseek_commission_b2b:0,
-    documents:[],
+const categoryOptions = [
+    { label: 'Visa Classique', value: 'standard' },
+    { label: "Visa d'Études", value: 'student' },
+]
+
+const categoryFilterOptions = [
+    { label: 'Toutes les catégories', value: 'all' },
+    { label: 'Visa Classique', value: 'standard' },
+    { label: "Visa d'Études", value: 'student' },
+]
+
+const categoryFilter = ref('all')
+
+const defaultOffer = () => ({
+    id: null,
+    country_id: null,
+    provider_id: null,
+    offer_name: null,
+    category: 'standard',
+    bio: '',
+    duration: null,
+    available: false,
+    guarantee: null,
+    purchase_price: null,
+    b2b_price: null,
+    b2c_price: null,
+    troveseek_commission: 0,
+    troveseek_commission_b2b: 0,
+    documents: [],
 })
 
+const offer = ref(defaultOffer())
+
+const openForm = () => {
+    action.value = 'Ajouter'
+    offer.value = defaultOffer()
+    country.value = null
+    provider.value = null
+    newDocument.value = null
+    open.value = true
+}
+
 const guaranteeTypes = ref([
-    {
-        label:"Totale",
-        value:"with"
-    },
-    {
-        label:"Demi",
-        value:"half"
-    },
-    {
-        label:"Sans",
-        value:"without"
-    }
+    { label: 'Totale', value: 'with' },
+    { label: 'Demi', value: 'half' },
+    { label: 'Sans', value: 'without' }
 ])
 const newDocument = ref(null)
-
-const UButton = resolveComponent('UButton')
 
 const table = useTemplateRef('table')
 
@@ -192,7 +277,7 @@ const columns = [
     {
         accessorKey: 'name',
         header: 'Offre',
-        cell:({row})=>{
+        cell: ({ row }) => {
             return h(ExpandableTitle, {
                 title: row.original.name,
                 subtitle: row.original.country?.name || '',
@@ -202,24 +287,40 @@ const columns = [
         }
     },
     {
+        accessorKey: 'category',
+        header: 'Catégorie',
+        cell: ({ row }) => {
+            const isStudent = row.original.category === 'student'
+            return h(
+                UBadge,
+                {
+                    class: 'font-bold',
+                    variant: isStudent ? 'solid' : 'soft',
+                    color: isStudent ? 'primary' : 'neutral'
+                },
+                () => (isStudent ? "Visa d'Études" : 'Visa Classique')
+            )
+        }
+    },
+    {
         accessorKey: 'duration',
         header: 'Durée',
     },
     {
         accessorKey: 'guarantee',
         header: 'Garantie',
-        cell:({row})=>{
+        cell: ({ row }) => {
             const color = {
                 with: 'success',
                 without: 'error',
-                half:'warning'
+                half: 'warning'
             }[row.getValue('guarantee')]
             const guaranteeType = {
                 with: 'Totale',
                 without: 'Sans',
-                half:'Demi'
+                half: 'Demi'
             }[row.getValue('guarantee')]
-            return h(UBadge,{ class: 'capitalize font-bold', variant: 'soft', color }, guaranteeType)
+            return h(UBadge, { class: 'capitalize font-bold', variant: 'soft', color }, () => guaranteeType)
         }
     },
     {
@@ -229,7 +330,7 @@ const columns = [
     {
         accessorKey: 'troveseek_commission',
         header: 'Part TroveSeek (B2C / B2B)',
-        cell:({row})=>{
+        cell: ({ row }) => {
             const b2c = Number(row.original.troveseek_commission || 0)
             const b2b = Number(row.original.troveseek_commission_b2b || 0)
             return h('div', { class: 'flex flex-col text-xs' }, [
@@ -241,7 +342,7 @@ const columns = [
     {
         accessorKey: 'available',
         header: 'Disponibilité',
-        cell:({row})=>{
+        cell: ({ row }) => {
             const color = {
                 true: 'success',
                 false: 'error',
@@ -250,181 +351,194 @@ const columns = [
                 true: 'Disponible',
                 false: 'Non disponible',
             }[row.getValue('available')]
-            return h(UBadge,{ class: 'capitalize font-bold', variant: 'soft', color }, availabilityType)
+            return h(UBadge, { class: 'capitalize font-bold', variant: 'soft', color }, () => availabilityType)
         }
     },
     {
-    id: 'actions',
-    cell: ({ row }) => {
-        return h(
-            'div',
-            { class: 'flex gap-3 items-center' },
-            h(
-                UIcon,
-                {
-                    name:"i-material-symbols-edit-square-outline-rounded",
-                    size:"17",
-                    class:"cursor-pointer text-primary",
-                    onClick:()=>{getOffer(row.original.id)}
-                },
-            ),
-        )}
-    }, 
+        id: 'actions',
+        cell: ({ row }) => {
+            return h(
+                'div',
+                { class: 'flex gap-3 items-center' },
+                h(
+                    UIcon,
+                    {
+                        name: 'i-material-symbols-edit-square-outline-rounded',
+                        size: '17',
+                        class: 'cursor-pointer text-primary',
+                        onClick: () => { getOffer(row.original.id) }
+                    },
+                ),
+            )
+        }
+    },
 ]
 
 const pagination = ref({
-  pageIndex:undefined,
-  pageSize:undefined,
-  totalItems:undefined,
-  totalPages:undefined
+    pageIndex: undefined,
+    pageSize: undefined,
+    totalItems: undefined,
+    totalPages: undefined
 })
 const data = ref([])
 const countries = ref([])
-const country = ref({})
+const country = ref(null)
 const providers = ref([])
-const provider = ref({})
+const provider = ref(null)
 const loading = ref(false)
-const emptyTable = ref('')
 const action = ref(null)
 
 const search = ref('')
-const searchDebounce = refDebounced(search,200)
+const searchDebounce = refDebounced(search, 250)
 const searchCountry = ref('')
 const searchProvider = ref('')
 
-onMounted(()=>{
-    getOffers(1);
+onMounted(() => {
+    getOffers(1)
     getCountries()
     getProviders()
 })
 
-const addDocument = ()=>{
-    if(newDocument.value){
-        offer.value.documents.push(newDocument.value)
+const addDocument = () => {
+    const trimmed = typeof newDocument.value === 'string' ? newDocument.value.trim() : ''
+    if (trimmed) {
+        offer.value.documents.push(trimmed)
         newDocument.value = null
     }
 }
-const removeDocument = (index)=>{
-    offer.value.documents.splice(index,1)
+const removeDocument = (index) => {
+    offer.value.documents.splice(index, 1)
 }
 
-
-const getCountries = async ()=>{
-    loading.value = true
+const getCountries = async () => {
     countries.value = []
-    sendApi(`/admin/countries?per_page=100&is_visa=1&search=${searchCountry.value}`,null,'GET').then(response=>{
-        response.data.data.forEach(country=>{
-            countries.value.push(
-                {
-                    label:country.country, 
-                    value:country.id, 
-                    avatar:{
-                        src:country.flag
-                    }
-                })
-        })
-        loading.value = false
-    })
-}
-
-const getProviders = async ()=>{
-    loading.value = true
-    providers.value = []
-    sendApi(`/admin/providers?per_page=2&search=${searchProvider.value}`,null,'GET').then(response=>{
-        // console.log(response)
-        response.data.forEach(provider=>{
-            // console.log(provider.name)
-            providers.value.push({
-                label:provider.name, 
-                value:provider.id, 
+    sendApi(`/admin/countries?per_page=100&is_visa=1&search=${encodeURIComponent(searchCountry.value || '')}`, null, 'GET').then(response => {
+        (response?.data?.data || []).forEach(c => {
+            countries.value.push({
+                label: c.country,
+                value: c.id,
+                avatar: { src: c.flag }
             })
         })
-        console.log(providers.value)
-        loading.value = false
     })
 }
 
-const getOffers = async (page=1)=>{
+const getProviders = async () => {
+    providers.value = []
+    sendApi(`/admin/providers?per_page=50&search=${encodeURIComponent(searchProvider.value || '')}`, null, 'GET').then(response => {
+        (response?.data || []).forEach(p => {
+            providers.value.push({
+                label: p.name,
+                value: p.id,
+            })
+        })
+    })
+}
+
+const getOffers = async (page = 1) => {
+    const pageNum = typeof page === 'number' ? page : 1
     loading.value = true
-    sendApi(`/admin/visa/offers?page=${page}&per_page=10&search=${search.value}`,null,'GET').then(response=>{
-        data.value = response.data.data
-        pagination.value = {
-            pageIndex:response.pagination.current_page - 1,
-            pageSize:response.pagination.per_page,
-            totalItems:response.pagination.total_items,
-            totalPages:response.pagination.total_pages
+    try {
+        const params = new URLSearchParams()
+        params.set('page', String(pageNum))
+        params.set('per_page', '10')
+        if (search.value?.trim()) {
+            params.set('search', search.value.trim())
         }
-        console.log(response)
+        if (categoryFilter.value && categoryFilter.value !== 'all') {
+            params.set('category', categoryFilter.value)
+        }
+        const response = await sendApi(`/admin/visa/offers?${params.toString()}`, null, 'GET')
+        data.value = response?.data?.data || []
+        if (response?.pagination) {
+            pagination.value = {
+                pageIndex: (response.pagination.current_page || 1) - 1,
+                pageSize: response.pagination.per_page || 10,
+                totalItems: response.pagination.total_items || 0,
+                totalPages: response.pagination.total_pages || 1
+            }
+        }
+    } finally {
         loading.value = false
-    })
+    }
 }
 
-const getOffer = async (id)=>{
-    action.value = "Modifier"
+const getOffer = async (id) => {
+    action.value = 'Modifier'
     open.value = true
     loading.value = true
-    offer.value.documents = []
-    sendApi(`/admin/visa/offers/${id}`,null,'GET').then(response=>{
-        console.log(response)
-        console.log(offer.value.documents)
-        console.log(offer.value)
-        offer.value.id=response.data.id,
-        offer.value.country_id=response.data.country.id
-        offer.value.offer_name=response.data.name,
-        offer.value.duration=response.data.duration,
-        offer.value.available=response.data.available,
-        offer.value.guarantee=response.data.guarantee,
-        offer.value.purchase_price=response.data.purchase_price,
-        offer.value.b2b_price=response.data.business_price,
-        offer.value.b2c_price=response.data.individual_price,
-        offer.value.troveseek_commission=response.data.troveseek_commission ?? 0,
-        offer.value.troveseek_commission_b2b=response.data.troveseek_commission_b2b ?? 0,
-        response.data.documents.forEach(doc => {
-            offer.value.documents.push(doc.name)
-        });
-        country.value={
-            label:response.data.country.name, 
-            value:response.data.country.id, 
-            avatar:{
-                src:response.data.country.flag
-            }
-        },
-        offer.value.provider_id = response.data.provider.value,
-        provider.value = response.data.provider
-        console.log(offer.value.country)
-        
+    offer.value = defaultOffer()
+    try {
+        const response = await sendApi(`/admin/visa/offers/${id}`, null, 'GET')
+        const d = response?.data
+        if (d) {
+            offer.value.id = d.id
+            offer.value.country_id = d.country?.id ?? null
+            offer.value.offer_name = d.name
+            offer.value.category = d.category || 'standard'
+            offer.value.bio = d.bio || ''
+            offer.value.duration = d.duration
+            offer.value.available = Boolean(d.available)
+            offer.value.guarantee = d.guarantee
+            offer.value.purchase_price = d.purchase_price
+            offer.value.b2b_price = d.business_price
+            offer.value.b2c_price = d.individual_price
+            offer.value.troveseek_commission = d.troveseek_commission ?? 0
+            offer.value.troveseek_commission_b2b = d.troveseek_commission_b2b ?? 0
+            offer.value.documents = (d.documents || []).map(doc => doc.name || doc)
+            country.value = d.country ? {
+                label: d.country.name,
+                value: d.country.id,
+                avatar: { src: d.country.flag }
+            } : null
+            offer.value.provider_id = d.provider?.value ?? null
+            provider.value = d.provider || null
+        }
+    } finally {
         loading.value = false
-    })
+    }
 }
 
-const addOffer = async ()=>{
+const addOffer = async () => {
+    if (country.value?.value) offer.value.country_id = country.value.value
+    if (provider.value?.value) offer.value.provider_id = provider.value.value
     loading.value = true
-    sendApi('/admin/visa/offers/add',offer.value,'POST').then(response=>{
-        getOffers()
+    try {
+        await sendApi('/admin/visa/offers/add', offer.value, 'POST')
+        await getOffers(1)
         open.value = false
+    } finally {
         loading.value = false
-    })
+    }
 }
 
-const updateOffer = async(id)=>{
+const updateOffer = async (id) => {
+    if (country.value?.value) offer.value.country_id = country.value.value
+    if (provider.value?.value) offer.value.provider_id = provider.value.value
     loading.value = true
-    console.log(offer.value)
-    sendApi(`/admin/visa/offers/${id}/update`,offer.value,'PUT').then(response=>{
-        console.log(response)
-        getOffers(pagination.value.pageIndex + 1)
+    try {
+        await sendApi(`/admin/visa/offers/${id}/update`, offer.value, 'PUT')
+        await getOffers((pagination.value.pageIndex ?? 0) + 1)
         open.value = false
+    } finally {
         loading.value = false
-    })
+    }
 }
 
-const onPageChange = async (page)=>{
+const onPageChange = async (page) => {
     await getOffers(page)
 }
 
-watch(searchCountry,(newVal)=>{
+watch(searchDebounce, () => {
+    getOffers(1)
+})
+watch(categoryFilter, () => {
+    getOffers(1)
+})
+watch(searchCountry, () => {
     getCountries()
 })
-watch(searchProvider,(newVal)=>{
+watch(searchProvider, () => {
     getProviders()
 })
 </script>

@@ -1,7 +1,17 @@
 <template>
     <div class="w-full space-y-4 pb-4">
         <div class="flex flex-col gap-5">
-            <div class="flex flex-col sm:flex-row gap-3">
+            <div
+                v-if="isStudentVisaOnly"
+                class="flex items-center gap-3 px-4 py-3 bg-primary/10 dark:bg-primary/15 border border-primary/30 text-secondary dark:text-white text-sm"
+            >
+                <UIcon name="i-heroicons-academic-cap" class="w-5 h-5 text-primary shrink-0" />
+                <div>
+                    <span class="font-bold">Espace Visa d'Études :</span>
+                    <span class="text-slate-600 dark:text-slate-300"> Vous consultez et gérez exclusivement les commandes de Visa d'Études.</span>
+                </div>
+            </div>
+            <div class="flex flex-col sm:flex-row flex-wrap gap-3">
                 <UInput 
                 v-model="search"
                 icon="i-lucide-search" 
@@ -10,7 +20,15 @@
                 placeholder="Rechercher..."
                 class="w-full sm:w-72"
                 />
-                <USelect v-model="orderStatusValue" value-key="id" :items="orderStatusItems" class="w-full sm:w-48" placeholder="Sélectionner" />
+                <USelect v-model="orderStatusValue" value-key="id" :items="orderStatusItems" class="w-full sm:w-48" placeholder="Statut" />
+                <USelect
+                    v-if="!isStudentVisaOnly"
+                    v-model="orderCategoryValue"
+                    value-key="value"
+                    :items="orderCategoryItems"
+                    class="w-full sm:w-52"
+                    placeholder="Catégorie"
+                />
             </div>
             <div class="overflow-x-auto bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 shadow-sm">
                 <UTable
@@ -69,7 +87,17 @@
                     </div>
                     <div class="flex flex-col  gap-2">
                         <p class="text-secondary">Offre:</p>
-                        <div>{{ order?.visa?.name }}</div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span>{{ order?.visa?.name }}</span>
+                            <UBadge
+                                :color="order?.visa?.category === 'student' ? 'primary' : 'neutral'"
+                                :variant="order?.visa?.category === 'student' ? 'solid' : 'soft'"
+                                size="xs"
+                                class="font-bold"
+                            >
+                                {{ order?.visa?.category === 'student' ? "Visa d'Études" : 'Visa Classique' }}
+                            </UBadge>
+                        </div>
                     </div>
                     <div class="flex flex-col  gap-2">
                         <p class="text-secondary">Garantie:</p>
@@ -118,7 +146,7 @@
                             <div v-if="order?.attribution_code"><strong>Code Média :</strong> <span class="font-mono text-primary font-bold">{{ order.attribution_code }}</span></div>
                             <div v-if="order?.attribution_survey"><strong>Réponse Client :</strong> {{ order?.attribution_proof?.survey_label || order.attribution_survey }}</div>
                             <div class="pt-1 font-bold text-primary text-sm">
-                                Part TroveSeek Production sur cette offre : {{ Number(order?.troveseek_commission_dzd || order?.visa?.troveseek_commission || 0).toLocaleString('fr-FR') }} DZD
+                                Part TroveSeek Production sur cette offre : {{ Number(order?.troveseek_commission_dzd || (isB2BOrder ? order?.visa?.troveseek_commission_b2b : order?.visa?.troveseek_commission) || 0).toLocaleString('fr-FR') }} DZD
                             </div>
                         </div>
                     </div>
@@ -367,6 +395,8 @@ const { saveAs } = pkg
 const UAvatar = resolveComponent('UAvatar')
 const UBadge = resolveComponent('UBadge')
 const overlay = useOverlay()
+const authStore = useAuthStore()
+const isStudentVisaOnly = computed(() => authStore.isStudentVisaAdmin && !authStore.isAdmin)
 const order = ref({})
 const action = ref(null)
 const orderAction = ref(null)
@@ -572,6 +602,22 @@ const columns = [
         }
     },
     {
+        accessorKey: 'category',
+        header: 'Catégorie',
+        cell: ({ row }) => {
+            const isStudent = row.original?.visa?.category === 'student'
+            return h(
+                UBadge,
+                {
+                    class: 'font-bold',
+                    variant: isStudent ? 'solid' : 'soft',
+                    color: isStudent ? 'primary' : 'neutral'
+                },
+                () => (isStudent ? "Visa d'Études" : 'Visa Classique')
+            )
+        }
+    },
+    {
         accessorKey: 'price',
         header: 'Prix',
     },
@@ -669,6 +715,12 @@ const orderStatusItems = ref([
         }
     ])
 const orderStatusValue = ref('all')
+const orderCategoryItems = ref([
+    { label: 'Toutes les catégories', value: 'all' },
+    { label: 'Visa Classique', value: 'standard' },
+    { label: "Visa d'Études", value: 'student' }
+])
+const orderCategoryValue = ref('all')
 const data = ref([])
 
 const loading = ref(false)
@@ -733,7 +785,15 @@ const getOrders = async (page = 1) => {
     const pageNum = typeof page === 'number' ? page : 1
     loading.value = true
     try {
-        const response = await sendApi(`/admin/visa/orders?page=${pageNum}&per_page=10&search=${encodeURIComponent(search.value || '')}&status=${orderStatusValue.value}`, null, 'GET')
+        const params = new URLSearchParams()
+        params.set('page', String(pageNum))
+        params.set('per_page', '10')
+        params.set('search', search.value || '')
+        params.set('status', orderStatusValue.value || 'all')
+        if (!isStudentVisaOnly.value && orderCategoryValue.value && orderCategoryValue.value !== 'all') {
+            params.set('category', orderCategoryValue.value)
+        }
+        const response = await sendApi(`/admin/visa/orders?${params.toString()}`, null, 'GET')
         data.value = response?.data?.data || response?.data || []
         if (response?.pagination) {
             pagination.value = {
@@ -868,7 +928,7 @@ const rejectOrder = async ()=>{
 const deleteOrder = async (id)=>{
     sendApi(`/admin/visa/orders/${id}/delete`,null,'DELETE').then(()=>{
         open.value = false
-        getOrders(pagination.value.pageIndex + 1)
+        getOrders((pagination.value.pageIndex ?? 0) + 1)
     })
 }
 
@@ -908,6 +968,9 @@ const onPageChange = async (page)=>{
 }
 
 watch(orderStatusValue, async ()=>{
+    await getOrders(1)
+})
+watch(orderCategoryValue, async ()=>{
     await getOrders(1)
 })
 watch(searchDebounce, async ()=>{
