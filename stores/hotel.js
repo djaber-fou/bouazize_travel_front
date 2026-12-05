@@ -232,8 +232,17 @@ export const useHotelStore = defineStore('hotel', {
       try {
         const data = await searchHotelAvailability(this.searchForm);
         if (mySeq !== searchSeq) return; // a newer search superseded this one
-        if (!data || data.status === 'error' || data.success === false) {
-          this.searchError = data?.message || 'Erreur lors de la recherche des hôtels';
+        if (
+          !data ||
+          typeof data !== 'object' ||
+          Array.isArray(data) ||
+          data.status === 'error' ||
+          data.success === false ||
+          (data.success !== true && !data.data)
+        ) {
+          const rawMsg = typeof data === 'object' ? data?.message : null;
+          this.searchError = rawMsg || 'Le serveur met plus de temps que prévu à répondre. Veuillez relancer la recherche.';
+          this.lastSearchKey = null;
           return;
         }
         const res = data?.data ?? {};

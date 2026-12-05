@@ -981,13 +981,14 @@ function getRouteSearchKey() {
   return `${destCode}|${hotelId}|${hotelName}|${cIn}|${cOut}|${adults}|${children}|${rooms}|${ages}|${rcKey}`;
 }
 
-// ── Auto-retry state (for cold destination cache) ─────────────────────────
+// ── Auto-retry state (light single retry; backend already handles BESTPRICE fallback) ─
 const retryCount  = ref(0);
 const isRetrying  = ref(false);
-const maxRetries  = 2;      // retry up to 2 times after empty result
-const retryDelay  = 8000;   // 8 seconds between retries
+const maxRetries  = 1;      // at most 1 quick retry after empty result
+const retryDelay  = 3500;   // 3.5 seconds before single retry
 let retryTimer    = null;
 let isUnmounted   = false;
+let activeSearchKey = '';
 
 // ── Execute Search ────────────────────────────────────────────────────────
 async function executeSearch(isAutoRetry = false) {
@@ -1000,6 +1001,14 @@ async function executeSearch(isAutoRetry = false) {
     navigateTo('/services/hotels');
     return;
   }
+
+  // Always cancel any pending retry timer before starting a new search
+  if (retryTimer) {
+    clearTimeout(retryTimer);
+    retryTimer = null;
+  }
+
+  activeSearchKey = getRouteSearchKey();
 
   // On a fresh search (not auto-retry), reset retry counters
   if (!isAutoRetry) {
@@ -1121,9 +1130,14 @@ onMounted(() => {
 watch(
   () => route.fullPath,
   (newPath, oldPath) => {
+    if (syncingUrlFromStore) return;
     if (newPath !== oldPath) {
       const currentKey = getRouteSearchKey();
-      if (!hotelStore.hasSearchResults || hotelStore.lastSearchKey !== currentKey) {
+      // Ignore pure filter/pagination query updates on the same search criteria
+      if (currentKey === activeSearchKey && (hotelStore.loadingSearch || isRetrying.value)) {
+        return;
+      }
+      if (currentKey !== activeSearchKey || (!hotelStore.hasSearchResults && hotelStore.lastSearchKey !== currentKey)) {
         executeSearch();
       }
     }
