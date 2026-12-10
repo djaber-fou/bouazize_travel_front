@@ -45,7 +45,7 @@ export default defineNuxtConfig({
       },
     ],
   },
-  ssr:true,
+  ssr: process.env.NUXT_SSR === 'false' ? false : true,
   ui: {
     // prefix: 'Nuxt',
     colorMode: true,

@@ -481,7 +481,7 @@
 import { h, resolveComponent, ref, watch, onMounted } from 'vue'
 import { refDebounced } from '#imports'
 import { UIcon } from '#components'
-import { uploadToCloudinary } from '~/composables/useCloudinaryUpload'
+import { compressImageForUpload } from '~/composables/useCloudinaryUpload'
 import ExpandableTitle from '~/components/common/ExpandableTitle.vue'
 import RichTextEditor from '~/components/common/RichTextEditor.vue'
 
@@ -1052,7 +1052,7 @@ const getSelectedId = (val) => {
     return val
 }
 
-const buildOfferPayload = (imageUrl) => {
+const buildOfferPayload = (preparedImageFile) => {
     const fd = new FormData()
     const countryId = getSelectedId(offer.value.country_id) || getSelectedId(country.value)
     if (countryId) fd.append('country_id', countryId)
@@ -1085,11 +1085,13 @@ const buildOfferPayload = (imageUrl) => {
     fd.append('troveseek_commission', offer.value.troveseek_commission ?? 0)
     fd.append('troveseek_commission_b2b', offer.value.troveseek_commission_b2b ?? 0)
 
-    // Image is now always a URL string (from Cloudinary or existing)
-    if (imageUrl) {
-        fd.append('image', imageUrl)
+    // Upload new image file directly to Laravel local storage (or preserve / clear existing image)
+    if (preparedImageFile instanceof File || preparedImageFile instanceof Blob) {
+        fd.append('image', preparedImageFile, preparedImageFile.name || 'voyage.jpg')
     } else if (offer.value.image) {
         fd.append('image', offer.value.image)
+    } else if (action.value === 'Modifier') {
+        fd.append('image', '')
     }
 
     (offer.value.rooms || []).forEach((room, index) => {
@@ -1123,32 +1125,17 @@ const buildOfferPayload = (imageUrl) => {
     return fd
 }
 
-/**
- * Upload image to Cloudinary first (if a new file was selected),
- * then send the offer data with the image URL to the backend.
- */
-const resolveImageUrl = async () => {
-    if (!imageFile.value) return offer.value.image || null
-
-    const toast = useToast()
-    toast.add({ title: "Téléchargement de l'image en cours...", color: 'blue', progress: false, close: true, ui: { root: '!bg-blue-600 !text-white', title: 'text-white font-medium', close: 'text-white' } })
-
-    const url = await uploadToCloudinary(imageFile.value, 'voyages_organises')
-    if (!url) {
-        toast.add({ title: "Échec du téléchargement de l'image. Veuillez réessayer.", color: 'red', progress: false, close: true, ui: { root: '!bg-rose-600 !text-white', title: 'text-white font-medium', close: 'text-white' } })
-        return null
-    }
-    return url
+const prepareOfferImage = async () => {
+    if (!imageFile.value) return null
+    return await compressImageForUpload(imageFile.value)
 }
 
 const addOffer = async () => {
     loading.value = true
     syncMinPrices()
     try {
-        const imageUrl = await resolveImageUrl()
-        if (imageFile.value && !imageUrl) { loading.value = false; return }
-
-        const payload = buildOfferPayload(imageUrl)
+        const preparedFile = await prepareOfferImage()
+        const payload = buildOfferPayload(preparedFile)
         const response = await sendApi('/admin/voyage_organise/offers/add', payload, 'POST')
         if (response && (response.success || response.status === 'success' || response.message)) {
             await getOffers()
@@ -1165,10 +1152,8 @@ const updateOffer = async (id) => {
     loading.value = true
     syncMinPrices()
     try {
-        const imageUrl = await resolveImageUrl()
-        if (imageFile.value && !imageUrl) { loading.value = false; return }
-
-        const payload = buildOfferPayload(imageUrl)
+        const preparedFile = await prepareOfferImage()
+        const payload = buildOfferPayload(preparedFile)
         const response = await sendApi(`/admin/voyage_organise/offers/${id}/update`, payload, 'POST')
         if (response && (response.success || response.status === 'success' || response.message)) {
             await getOffers(pagination.value.pageIndex + 1)

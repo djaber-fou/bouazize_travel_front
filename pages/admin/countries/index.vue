@@ -271,11 +271,7 @@ const addCountry = async ()=>{
     formData.append('is_omra', isOmraCountry.value ? country.value.is_omra : false)
     formData.append('is_voyage_organise', country.value.is_voyage_organise)
     loading.value = true
-    sendApi('/admin/countries/add',formData,'POST').then(response=>{
-        const countryId = response.data?.country_id
-        if (countryId) {
-            sendApi(`/admin/countries/${countryId}/sync`, null, 'POST').catch(()=>{});
-        }
+    sendApi('/admin/countries/add',formData,'POST').then(()=>{
         getCountries()
         open.value = false
         loading.value = false
@@ -299,11 +295,7 @@ const updateCountry = async(id)=>{
     formData.append('is_voyage_organise', country.value.is_voyage_organise)
     formData.append('_method','PUT')
     loading.value = true
-    sendApi(`/admin/countries/${id}/update`,formData,'POST').then(response=>{
-        const countryId = response.data?.country_id
-        if (countryId) {
-            sendApi(`/admin/countries/${countryId}/sync`, null, 'POST').catch(()=>{});
-        }
+    sendApi(`/admin/countries/${id}/update`,formData,'POST').then(()=>{
         getCountries(pagination.value.pageIndex + 1)
         open.value = false
         loading.value = false

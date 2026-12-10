@@ -978,13 +978,7 @@ const submitOrder = async ()=>{
             if (orderId) {
                 const amount = grandTotalPrice.value
                 const paymentMethod = clientOrder.value.payment_method
-                
-                if (orderId && !isGuest.value) {
-                    sendApi(`/client/${props.service}/orders/${orderId}/sync`, null, 'POST').catch(()=>{});
-                } else if (orderId && isGuest.value) {
-                    sendApi(`/${props.service}/orders/${orderId}/sync`, null, 'POST').catch(()=>{});
-                }
-                
+
                 // Balance/debt just changed on the server: refresh the cached user (B2B dashboard, header...)
                 if (!isGuest.value) authStore.refreshUser?.().catch?.(() => {})
 

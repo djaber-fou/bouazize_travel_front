@@ -118,7 +118,7 @@
 
           <div class="text-left sm:text-right">
             <p class="font-black text-slate-900 tracking-wide">BOUAZIZE TRAVEL</p>
-            <p class="text-[11px] text-slate-600 font-semibold">Tél : 0770202084 · contact@bouazizetravel.com</p>
+            <p class="text-[11px] text-slate-600 font-semibold">Tél : 0770202084 · contact@bouazize-tourisme-et-voyages.dz</p>
           </div>
         </div>
 
@@ -360,9 +360,9 @@ const currentFormattedDate = computed(() => {
 
 // Scannable QR Payload
 const qrCodePayload = computed(() => {
-  if (!props.order) return 'https://bouazizetravel.com'
+  if (!props.order) return 'https://www.bouazize-tourisme-et-voyages.dz'
   const refCode = reservationReference.value
-  return `https://bouazizetravel.com/verify?ref=${encodeURIComponent(refCode)}&hotel=${encodeURIComponent(props.order.hotel_name || '')}&checkin=${props.order.check_in || ''}`
+  return `https://www.bouazize-tourisme-et-voyages.dz/verify?ref=${encodeURIComponent(refCode)}&hotel=${encodeURIComponent(props.order.hotel_name || '')}&checkin=${props.order.check_in || ''}`
 })
 
 // Generate crisp instant QR Codes locally via QRCode

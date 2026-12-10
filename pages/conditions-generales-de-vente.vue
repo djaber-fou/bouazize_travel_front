@@ -139,7 +139,7 @@
               Pour toute question relative à votre réservation ou à l'exécution de nos prestations :
             </p>
             <ul class="list-disc pl-5 space-y-1">
-              <li><strong>Agence Bouazize Travel :</strong> Cité Elhidhab 35 Logts Draâ Bt 1 Loc 9, Sétif. Téléphone : +213 (0) 36 00 00 00 • Email : contact@bouazizetravel.com</li>
+              <li><strong>Agence Bouazize Travel :</strong> Cité Elhidhab 35 Logts Draâ Bt 1 Loc 9, Sétif. Téléphone : +213 (0) 770 20 20 84 • Email : contact@bouazize-tourisme-et-voyages.dz</li>
               <li><strong>Assistance Technique Monétique SATIM :</strong> En cas de rejet de transaction, de litige monétique ou de dysfonctionnement de carte bancaire, les porteurs de cartes peuvent joindre gratuitement le centre d'assistance de la SATIM via le <strong>Numéro Vert : 3020</strong>.</li>
             </ul>
           </div>

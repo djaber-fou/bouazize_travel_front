@@ -64,7 +64,7 @@
                         </li>
                         <li class="flex items-center gap-3 text-sm text-gray-500 group">
                             <Icon name="i-heroicons-envelope" class="w-5 h-5 text-primary shrink-0 group-hover:scale-110 transition-transform"/>
-                            <a href="mailto:bouazizetravel@gmail.com" class="hover:text-primary transition-colors">bouazizetravel@gmail.com</a>
+                            <a href="mailto:contact@bouazize-tourisme-et-voyages.dz" class="hover:text-primary transition-colors">contact@bouazize-tourisme-et-voyages.dz</a>
                         </li>
                         <li class="flex items-start gap-3 text-sm text-gray-500 group">
                             <Icon name="i-heroicons-phone" class="w-5 h-5 text-primary shrink-0 mt-0.5 group-hover:scale-110 transition-transform"/>

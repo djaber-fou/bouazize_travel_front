@@ -343,7 +343,7 @@ const linkBuilder = ref({
 })
 
 const generatedTrackingUrl = computed(() => {
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://bouazize-travel.com'
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://www.bouazize-tourisme-et-voyages.dz'
   const cleanPath = linkBuilder.value.path || '/'
   const params = new URLSearchParams()
   if (linkBuilder.value.campaign?.trim()) {

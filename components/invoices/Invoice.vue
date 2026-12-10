@@ -20,8 +20,8 @@
                             19000 Setif
                         </div>
                         <div class="font-bold text-slate-900">Tél : <span class="font-normal text-slate-800">0770202084</span></div>
-                        <div class="font-bold text-slate-900">Email : <span class="font-normal text-slate-800">bouazizetravel@gmail.com</span></div>
-                        <div class="font-bold text-slate-900">Site Web : <span class="font-normal text-slate-800">bouazize-travel.com</span></div>
+                        <div class="font-bold text-slate-900">Email : <span class="font-normal text-slate-800">contact@bouazize-tourisme-et-voyages.dz</span></div>
+                        <div class="font-bold text-slate-900">Site Web : <span class="font-normal text-slate-800">www.bouazize-tourisme-et-voyages.dz</span></div>
                     </div>
                     <div class="flex flex-col items-end text-slate-900">
                         <p class="text-slate-900 font-bold">{{ user?.name }}</p>

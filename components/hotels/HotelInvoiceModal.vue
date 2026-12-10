@@ -69,7 +69,7 @@
               <p class="text-xs text-slate-700 font-bold">Agence de Tourisme et de Voyages · N° d'Agrément 4484</p>
               <p class="text-xs text-slate-500 mt-1">Cité Elhidhab 35 Logts Dradra, Bt N°1 Local N°9, Sétif, Algérie</p>
               <p class="text-[11px] text-slate-500">Tél : +213 (0) 770 20 20 84 / +213 (0) 699 00 47 63</p>
-              <p class="text-[11px] text-slate-500">Email : contact@bouazizetravel.com · Web : bouazize-travel.com</p>
+              <p class="text-[11px] text-slate-500">Email : contact@bouazize-tourisme-et-voyages.dz · Web : www.bouazize-tourisme-et-voyages.dz</p>
               
               <div class="mt-1.5 text-[10px] text-slate-500 font-mono space-y-0.5">
                 <span>RC N° : 19/00-5345775 A 23 · Agrément : 4484</span>

@@ -1113,7 +1113,7 @@ const settingsForm = ref({
   same_day_booking_enabled: true,
   same_day_cutoff_time: '18:00',
   emergency_phone: '+213 (0) 770 20 20 84',
-  emergency_email: 'hotels@bouazizetravel.com',
+  emergency_email: 'contact@bouazize-tourisme-et-voyages.dz',
 });
 
 function openSettingsModal() {
@@ -1137,7 +1137,7 @@ function openSettingsModal() {
       same_day_booking_enabled: settings.value.same_day_booking_enabled !== false,
       same_day_cutoff_time: settings.value.same_day_cutoff_time || '18:00',
       emergency_phone: settings.value.emergency_phone || '+213 (0) 770 20 20 84',
-      emergency_email: settings.value.emergency_email || 'hotels@bouazizetravel.com',
+      emergency_email: settings.value.emergency_email || 'contact@bouazize-tourisme-et-voyages.dz',
     };
   }
   openSettings.value = true;
