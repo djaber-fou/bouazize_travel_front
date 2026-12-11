@@ -22,7 +22,37 @@ export function createDefaultFilters() {
     refundableOnly: false,
     viewType: '',              // '' | 'kaaba_haram' | 'kaaba' | 'haram'
     availabilityType: 'all',   // 'all' | 'immediate' | 'on_request'
+    specialOffersOnly: false,  // agreement@special="true" / real supplier discount / promo remark
+    promoOnly: false,          // hotel@promo="true" (MyGo "Meilleurs hôtels")
   };
+}
+
+export function hotelHasSpecialOffer(h) {
+  if (!h) return false;
+  if (h.has_special_offer === true || h.is_special_offer === true || h.special === true) return true;
+  if (Number(h.max_discount_percent || h.discount_percent || 0) > 0) return true;
+  if (Array.isArray(h.promo_remarks) && h.promo_remarks.length > 0) return true;
+  if (Array.isArray(h.agreements) && h.agreements.some((a) => Boolean(a?.is_special_offer || a?.special || Number(a?.discount_percent || 0) > 0))) {
+    return true;
+  }
+  return false;
+}
+
+export function hotelIsPromo(h) {
+  if (!h) return false;
+  return Boolean(h.is_promo === true || h.promo === true);
+}
+
+export function hotelMaxDiscount(h) {
+  if (!h) return 0;
+  let best = Number(h.max_discount_percent || h.discount_percent || 0);
+  if (Array.isArray(h.agreements)) {
+    for (const a of h.agreements) {
+      const d = Number(a?.discount_percent || 0);
+      if (d > best) best = d;
+    }
+  }
+  return best;
 }
 
 export function hotelPrice(h) {
@@ -180,7 +210,7 @@ export function applyHotelFilters(hotels, filters = {}, sortBy = 'price_asc', no
   }
 
   if (Array.isArray(filters.selectedStars) && filters.selectedStars.length > 0) {
-    const allowed = filters.selectedStars.map(Number).filter((n) => !isNaN(n) && n > 0);
+    const allowed = filters.selectedStars.map(Number).filter((n) => !isNaN(n) && n >= 0 && n <= 5);
     if (allowed.length > 0) {
       list = list.filter((h) => allowed.includes(hotelStars(h)));
     }
@@ -206,6 +236,14 @@ export function applyHotelFilters(hotels, filters = {}, sortBy = 'price_asc', no
     list = list.filter((h) => hotelMatchesAvailability(h, filters.availabilityType));
   }
 
+  if (filters.specialOffersOnly) {
+    list = list.filter((h) => hotelHasSpecialOffer(h));
+  }
+
+  if (filters.promoOnly) {
+    list = list.filter((h) => hotelIsPromo(h));
+  }
+
   const policy = resolveEffectiveCancellationPolicy(filters);
   if (policy === 'refundable') {
     list = list.filter((h) => hotelHasRefundableOffer(h, nowMs));
@@ -219,6 +257,20 @@ export function applyHotelFilters(hotels, filters = {}, sortBy = 'price_asc', no
       break;
     case 'price_desc':
       list.sort((a, b) => hotelPrice(b) - hotelPrice(a));
+      break;
+    case 'special_first':
+      list.sort((a, b) => {
+        const sa = hotelHasSpecialOffer(a) ? 1 : 0;
+        const sb = hotelHasSpecialOffer(b) ? 1 : 0;
+        if (sb !== sa) return sb - sa;
+        const da = hotelMaxDiscount(a);
+        const db = hotelMaxDiscount(b);
+        if (db !== da) return db - da;
+        const pa = hotelIsPromo(a) ? 1 : 0;
+        const pb = hotelIsPromo(b) ? 1 : 0;
+        if (pb !== pa) return pb - pa;
+        return hotelPrice(a) - hotelPrice(b);
+      });
       break;
     case 'stars_desc':
       list.sort((a, b) => hotelStars(b) - hotelStars(a) || hotelPrice(a) - hotelPrice(b));
@@ -260,12 +312,14 @@ export function computeAvailableLocations(hotels) {
 
 export function computeHotelFilterCounts(hotels, nowMs = Date.now()) {
   const list = Array.isArray(hotels) ? hotels : [];
-  const stars = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  const stars = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
   const meals = { RO: 0, RB: 0, RD: 0, FB: 0, AI: 0 };
   let refundable = 0;
   let nonRefundable = 0;
   let immediate = 0;
   let onRequest = 0;
+  let specialOffers = 0;
+  let promo = 0;
 
   for (const h of list) {
     const s = hotelStars(h);
@@ -277,9 +331,11 @@ export function computeHotelFilterCounts(hotels, nowMs = Date.now()) {
     if (hotelHasNonRefundableOffer(h, nowMs)) nonRefundable++;
     if (hotelMatchesAvailability(h, 'immediate')) immediate++;
     if (hotelMatchesAvailability(h, 'on_request')) onRequest++;
+    if (hotelHasSpecialOffer(h)) specialOffers++;
+    if (hotelIsPromo(h)) promo++;
   }
 
-  return { total: list.length, stars, meals, refundable, nonRefundable, immediate, onRequest };
+  return { total: list.length, stars, meals, refundable, nonRefundable, immediate, onRequest, specialOffers, promo };
 }
 
 export function parseFiltersFromQuery(q = {}) {
@@ -287,8 +343,8 @@ export function parseFiltersFromQuery(q = {}) {
   if (q.f_name) f.searchName = String(q.f_name);
   if (q.f_min_price && !isNaN(Number(q.f_min_price)) && Number(q.f_min_price) > 0) f.minPrice = Number(q.f_min_price);
   if (q.f_max_price && !isNaN(Number(q.f_max_price)) && Number(q.f_max_price) > 0) f.maxPrice = Number(q.f_max_price);
-  if (q.f_stars) {
-    f.selectedStars = String(q.f_stars).split(',').map(Number).filter((n) => n >= 1 && n <= 5);
+  if (q.f_stars !== undefined && q.f_stars !== '') {
+    f.selectedStars = String(q.f_stars).split(',').map(Number).filter((n) => !isNaN(n) && n >= 0 && n <= 5);
   } else if (q.stars && !isNaN(Number(q.stars)) && Number(q.stars) >= 1) {
     f.selectedStars = [Number(q.stars)];
   }
@@ -296,6 +352,8 @@ export function parseFiltersFromQuery(q = {}) {
   if (q.f_loc) f.locationCode = String(q.f_loc);
   if (q.f_view) f.viewType = String(q.f_view);
   if (q.f_avail && ['immediate', 'on_request'].includes(String(q.f_avail))) f.availabilityType = String(q.f_avail);
+  if (q.f_special === '1' || q.f_special === 'true') f.specialOffersOnly = true;
+  if (q.f_promo === '1' || q.f_promo === 'true') f.promoOnly = true;
   if (q.f_cxl && ['refundable', 'non_refundable'].includes(String(q.f_cxl))) {
     f.cancellationPolicy = String(q.f_cxl);
     f.refundableOnly = f.cancellationPolicy === 'refundable';
@@ -303,7 +361,7 @@ export function parseFiltersFromQuery(q = {}) {
     f.cancellationPolicy = 'refundable';
     f.refundableOnly = true;
   }
-  const sortBy = ['price_asc', 'price_desc', 'stars_desc', 'name_asc'].includes(String(q.sort || ''))
+  const sortBy = ['price_asc', 'price_desc', 'special_first', 'stars_desc', 'name_asc'].includes(String(q.sort || ''))
     ? String(q.sort)
     : 'price_asc';
   const page = Math.max(1, parseInt(String(q.page || '1'), 10) || 1);
@@ -312,7 +370,7 @@ export function parseFiltersFromQuery(q = {}) {
 
 export function serializeFiltersToQuery(baseQuery = {}, filters = {}, sortBy = 'price_asc', page = 1) {
   const next = { ...baseQuery };
-  const filterKeys = ['f_name', 'f_min_price', 'f_max_price', 'f_stars', 'f_meal', 'f_loc', 'f_view', 'f_avail', 'f_cxl', 'refundable_only', 'sort', 'page'];
+  const filterKeys = ['f_name', 'f_min_price', 'f_max_price', 'f_stars', 'f_meal', 'f_loc', 'f_view', 'f_avail', 'f_cxl', 'f_special', 'f_promo', 'refundable_only', 'sort', 'page'];
   for (const k of filterKeys) delete next[k];
 
   if (filters.searchName && String(filters.searchName).trim()) next.f_name = String(filters.searchName).trim();
@@ -325,6 +383,8 @@ export function serializeFiltersToQuery(baseQuery = {}, filters = {}, sortBy = '
   if (filters.locationCode) next.f_loc = String(filters.locationCode);
   if (filters.viewType) next.f_view = String(filters.viewType);
   if (filters.availabilityType && filters.availabilityType !== 'all') next.f_avail = String(filters.availabilityType);
+  if (filters.specialOffersOnly) next.f_special = '1';
+  if (filters.promoOnly) next.f_promo = '1';
   const effPolicy = resolveEffectiveCancellationPolicy(filters);
   if (effPolicy !== 'all') next.f_cxl = effPolicy;
   if (sortBy && sortBy !== 'price_asc') next.sort = sortBy;

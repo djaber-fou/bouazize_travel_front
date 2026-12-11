@@ -93,6 +93,7 @@
               <select id="sort-results-select" v-model="hotelStore.sortBy" class="sort-dropdown">
                 <option value="price_asc">Prix croissant</option>
                 <option value="price_desc">Prix décroissant</option>
+                <option value="special_first">Offres spéciales en premier</option>
                 <option value="stars_desc">Meilleures étoiles</option>
                 <option value="name_asc">Nom A - Z</option>
               </select>
@@ -229,22 +230,61 @@
             </div>
 
             <div class="filter-box">
+              <div class="filter-head flex items-center justify-between">
+                <span>Offres &amp; Promotions</span>
+                <span class="text-[10px] uppercase font-bold text-rose-500">Bons plans</span>
+              </div>
+              <div class="promo-toggles-stack">
+                <label class="promo-toggle-row" :class="{ active: hotelStore.filters.specialOffersOnly }">
+                  <input
+                    id="filter-special-offers"
+                    v-model="hotelStore.filters.specialOffersOnly"
+                    type="checkbox"
+                    class="promo-checkbox"
+                  />
+                  <span class="promo-toggle-label">Offres spéciales</span>
+                  <span class="promo-toggle-count">({{ hotelStore.filterCounts.specialOffers || 0 }})</span>
+                </label>
+                <label class="promo-toggle-row" :class="{ active: hotelStore.filters.promoOnly }">
+                  <input
+                    id="filter-promo-hotels"
+                    v-model="hotelStore.filters.promoOnly"
+                    type="checkbox"
+                    class="promo-checkbox"
+                  />
+                  <span class="promo-toggle-label">Meilleurs hôtels</span>
+                  <span class="promo-toggle-count">({{ hotelStore.filterCounts.promo || 0 }})</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="filter-box">
               <div class="filter-head">Catégorie (Étoiles)</div>
               <div class="stars-filter-list">
                 <button
-                  v-for="s in [0, 5, 4, 3, 2, 1]"
-                  :key="s"
+                  v-for="s in ['all', 5, 4, 3, 2, 1]"
+                  :key="String(s)"
                   :id="`filter-star-${s}`"
                   type="button"
                   class="star-filter-chip"
                   :class="{ active: isStarSelected(s) }"
                   @click="toggleStarFilter(s)"
                 >
-                  <span v-if="s === 0">Toutes ({{ hotelStore.filterCounts.total }})</span>
+                  <span v-if="s === 'all'">Toutes ({{ hotelStore.filterCounts.total }})</span>
                   <span v-else class="star-chips-row">
                     <svg v-for="i in s" :key="i" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="star-chip-icon"><path fill-rule="evenodd" d="M10.868 2.884c-.321-.772-1.415-.772-1.736 0l-1.83 4.401-4.753.381c-.833.067-1.171 1.107-.536 1.651l3.62 3.102-1.106 4.637c-.194.813.691 1.456 1.405 1.02L10 15.591l4.069 2.485c.713.436 1.598-.207 1.404-1.02l-1.106-4.637 3.62-3.102c.635-.544.297-1.584-.536-1.65l-4.752-.382-1.831-4.401z" clip-rule="evenodd" /></svg>
                     <span class="text-[10px] opacity-75 ml-1">({{ hotelStore.filterCounts.stars[s] || 0 }})</span>
                   </span>
+                </button>
+                <button
+                  v-if="(hotelStore.filterCounts.stars[0] || 0) > 0"
+                  id="filter-star-0"
+                  type="button"
+                  class="star-filter-chip"
+                  :class="{ active: isStarSelected(0) }"
+                  @click="toggleStarFilter(0)"
+                >
+                  <span>Appart. / Non classé ({{ hotelStore.filterCounts.stars[0] }})</span>
                 </button>
               </div>
             </div>
@@ -408,20 +448,56 @@
                     </div>
 
                     <div class="filter-box">
+                      <div class="filter-head flex items-center justify-between">
+                        <span>Offres &amp; Promotions</span>
+                        <span class="text-[10px] uppercase font-bold text-rose-500">Bons plans</span>
+                      </div>
+                      <div class="promo-toggles-stack">
+                        <label class="promo-toggle-row" :class="{ active: hotelStore.filters.specialOffersOnly }">
+                          <input
+                            v-model="hotelStore.filters.specialOffersOnly"
+                            type="checkbox"
+                            class="promo-checkbox"
+                          />
+                          <span class="promo-toggle-label">Offres spéciales</span>
+                          <span class="promo-toggle-count">({{ hotelStore.filterCounts.specialOffers || 0 }})</span>
+                        </label>
+                        <label class="promo-toggle-row" :class="{ active: hotelStore.filters.promoOnly }">
+                          <input
+                            v-model="hotelStore.filters.promoOnly"
+                            type="checkbox"
+                            class="promo-checkbox"
+                          />
+                          <span class="promo-toggle-label">Meilleurs hôtels</span>
+                          <span class="promo-toggle-count">({{ hotelStore.filterCounts.promo || 0 }})</span>
+                        </label>
+                      </div>
+                    </div>
+
+                    <div class="filter-box">
                       <div class="filter-head">Catégorie (Étoiles)</div>
                       <div class="stars-filter-list">
                         <button
-                          v-for="s in [0, 5, 4, 3, 2, 1]"
-                          :key="s"
+                          v-for="s in ['all', 5, 4, 3, 2, 1]"
+                          :key="String(s)"
                           type="button"
                           class="star-filter-chip"
                           :class="{ active: isStarSelected(s) }"
                           @click="toggleStarFilter(s)"
                         >
-                          <span v-if="s === 0">Toutes ({{ hotelStore.filterCounts.total }})</span>
+                          <span v-if="s === 'all'">Toutes ({{ hotelStore.filterCounts.total }})</span>
                           <span v-else class="star-chips-row">
                             <svg v-for="i in s" :key="i" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="star-chip-icon"><path fill-rule="evenodd" d="M10.868 2.884c-.321-.772-1.415-.772-1.736 0l-1.83 4.401-4.753.381c-.833.067-1.171 1.107-.536 1.651l3.62 3.102-1.106 4.637c-.194.813.691 1.456 1.405 1.02L10 15.591l4.069 2.485c.713.436 1.598-.207 1.404-1.02l-1.106-4.637 3.62-3.102c.635-.544.297-1.584-.536-1.65l-4.752-.382-1.831-4.401z" clip-rule="evenodd" /></svg>
                           </span>
+                        </button>
+                        <button
+                          v-if="(hotelStore.filterCounts.stars[0] || 0) > 0"
+                          type="button"
+                          class="star-filter-chip"
+                          :class="{ active: isStarSelected(0) }"
+                          @click="toggleStarFilter(0)"
+                        >
+                          <span>Appart. / Non classé ({{ hotelStore.filterCounts.stars[0] }})</span>
                         </button>
                       </div>
                     </div>
@@ -522,8 +598,44 @@
             </Transition>
           </Teleport>
 
-          <!-- Right Column: Hotels Cards Grid + Progressive Loading Section -->
+          <!-- Right Column: Quick Promo Filter Strip + Hotels Cards Grid + Progressive Loading Section -->
           <div class="hotels-results-column">
+
+            <!-- Quick Promo / Special Offers Filter Strip (MyGo-inspired 1-click toggles) -->
+            <div class="quick-promo-strip">
+              <button
+                id="quick-pill-special-offers"
+                type="button"
+                class="quick-promo-pill pill-special"
+                :class="{ active: hotelStore.filters.specialOffersOnly }"
+                @click="hotelStore.filters.specialOffersOnly = !hotelStore.filters.specialOffersOnly"
+              >
+                <span class="pill-dot">★</span>
+                <span>Offres spéciales</span>
+                <span class="pill-count">{{ hotelStore.filterCounts.specialOffers || 0 }}</span>
+              </button>
+              <button
+                id="quick-pill-promo-hotels"
+                type="button"
+                class="quick-promo-pill pill-promo"
+                :class="{ active: hotelStore.filters.promoOnly }"
+                @click="hotelStore.filters.promoOnly = !hotelStore.filters.promoOnly"
+              >
+                <span class="pill-dot">◆</span>
+                <span>Meilleurs hôtels</span>
+                <span class="pill-count">{{ hotelStore.filterCounts.promo || 0 }}</span>
+              </button>
+              <button
+                id="quick-pill-refundable"
+                type="button"
+                class="quick-promo-pill pill-refund"
+                :class="{ active: hotelStore.filters.cancellationPolicy === 'refundable' }"
+                @click="toggleQuickRefundable"
+              >
+                <span>Annulation gratuite</span>
+                <span class="pill-count">{{ hotelStore.filterCounts.refundable || 0 }}</span>
+              </button>
+            </div>
 
             <!-- Hotels Cards Grid -->
             <div class="hotels-cards-grid" id="hotels-catalog-grid">
@@ -544,12 +656,23 @@
                     @error="onImageError($event, hotel.stars)"
                   />
                   <!-- Stars badge -->
-                  <div v-if="hotel.stars" class="card-stars-badge">
+                  <div v-if="hotel.stars > 0" class="card-stars-badge">
                     <svg v-for="s in hotel.stars" :key="s" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="card-star-svg"><path fill-rule="evenodd" d="M10.868 2.884c-.321-.772-1.415-.772-1.736 0l-1.83 4.401-4.753.381c-.833.067-1.171 1.107-.536 1.651l3.62 3.102-1.106 4.637c-.194.813.691 1.456 1.405 1.02L10 15.591l4.069 2.485c.713.436 1.598-.207 1.404-1.02l-1.106-4.637 3.62-3.102c.635-.544.297-1.584-.536-1.65l-4.752-.382-1.831-4.401z" clip-rule="evenodd" /></svg>
                   </div>
+                  <div v-else class="unrated-stars-badge">
+                    Résidence / Appart.
+                  </div>
+                  <!-- Special Offer Discount Ribbon -->
+                  <span v-if="hotelHasSpecialOffer(hotel)" class="special-offer-ribbon">
+                    Offre spéciale<template v-if="hotelMaxDiscount(hotel) > 0"> -{{ hotelMaxDiscount(hotel) }}%</template>
+                  </span>
+                  <!-- Top Hotel / Promo Badge -->
+                  <span v-else-if="hotelIsPromo(hotel)" class="promo-top-chip">
+                    Top Hôtel
+                  </span>
                   <!-- Dynamic badge -->
-                  <span v-if="hotel.agreements?.some(a => a.is_dynamic)" class="dynamic-chip">
-                    Dynamique
+                  <span v-if="hotel.is_dynamic || hotel.agreements?.some(a => a.is_dynamic)" class="dynamic-chip">
+                    Tarif en direct
                   </span>
                 </div>
 
@@ -589,7 +712,7 @@
                     <span v-if="hasKaabaHaram(hotel)" class="board-tag" style="background: rgba(217, 119, 6, 0.15); color: #d97706; border-color: rgba(217, 119, 6, 0.35); font-weight: 700;">
                       Vue Kaaba / Haram
                     </span>
-                    <span v-if="hotel.is_on_request || hotel.has_on_request" class="board-tag" style="background: rgba(245, 158, 11, 0.15); color: #b45309; border-color: rgba(245, 158, 11, 0.4); font-weight: 700;">
+                    <span v-if="hotel.is_on_request" class="board-tag" style="background: rgba(245, 158, 11, 0.15); color: #b45309; border-color: rgba(245, 158, 11, 0.4); font-weight: 700;">
                       Sur demande
                     </span>
                     <span v-else class="board-tag" style="background: rgba(16, 185, 129, 0.12); color: #047857; border-color: rgba(16, 185, 129, 0.3); font-weight: 700;">
@@ -597,15 +720,36 @@
                     </span>
                     <span class="board-tag">{{ roomBasisName(hotel.room_basis_code) }}</span>
                     <span v-if="hotel.meal_basis_code && hotel.meal_basis_code !== 'X'" class="meal-tag">
-                      {{ mealBasisName(hotel.meal_basis_code) }}
+                      {{ hotel.breakfast_type || mealBasisName(hotel.meal_basis_code) }}
                     </span>
-                    <span v-if="hotel.room_basis_name" class="room-spec-tag">{{ hotel.room_basis_name }}</span>
+                    <span
+                      v-if="hotel.room_type && hotel.room_type.trim().toLowerCase() !== roomBasisName(hotel.room_basis_code).trim().toLowerCase()"
+                      class="room-spec-tag"
+                      :title="hotel.room_type"
+                    >
+                      {{ hotel.room_type }}
+                    </span>
+                    <button
+                      v-if="hotelHasRemarksOrSpecial(hotel)"
+                      type="button"
+                      class="remarks-trigger-btn"
+                      @click.stop="openRemarksModal(hotel)"
+                    >
+                      Offres spéciales &amp; Remarques
+                    </button>
                   </div>
 
                   <!-- Footer Price & CTA -->
                   <div class="card-action-footer">
                     <div class="price-container">
                       <span class="price-nights-sub">{{ currentNights }} nuit{{ currentNights > 1 ? 's' : '' }} · Prix total</span>
+                      <div
+                        v-if="hotel.original_price_dzd && hotel.original_price_dzd > (hotel.lowest_price_dzd || hotel.final_price_dzd)"
+                        class="price-old-row"
+                      >
+                        <span class="price-old-val">{{ formatPrice(hotel.original_price_dzd) }} DZD</span>
+                        <span v-if="hotel.discount_percent > 0" class="price-discount-chip">-{{ hotel.discount_percent }}%</span>
+                      </div>
                       <div class="price-amount-row">
                         <span class="price-val">{{ formatPrice(hotel.lowest_price_dzd || hotel.final_price_dzd) }}</span>
                         <span class="price-currency">DZD</span>
@@ -626,6 +770,55 @@
                 </div>
               </div>
             </div>
+
+            <!-- Special Offers & Remarks Modal -->
+            <Teleport to="body">
+              <div
+                v-if="remarksModalHotel"
+                class="remarks-modal-overlay hotel-portal"
+                :class="{ 'dark-theme': isDark }"
+                @click.self="closeRemarksModal"
+              >
+                <div class="remarks-modal-box" role="dialog" aria-modal="true">
+                  <div class="remarks-modal-header">
+                    <div>
+                      <span class="remarks-modal-kicker">Offres spéciales &amp; Remarques</span>
+                      <h4 class="remarks-modal-title">{{ remarksModalHotel.hotel_name }}</h4>
+                    </div>
+                    <button type="button" class="remarks-modal-close" @click="closeRemarksModal" aria-label="Fermer">&times;</button>
+                  </div>
+                  <div class="remarks-modal-body">
+                    <div v-if="hotelHasSpecialOffer(remarksModalHotel)" class="remarks-section remarks-section-promo">
+                      <div class="remarks-section-title">
+                        ★ Offre spéciale active<template v-if="hotelMaxDiscount(remarksModalHotel) > 0"> (-{{ hotelMaxDiscount(remarksModalHotel) }}%)</template>
+                      </div>
+                      <ul v-if="remarksModalHotel.promo_remarks?.length" class="remarks-list">
+                        <li v-for="(pr, idx) in remarksModalHotel.promo_remarks" :key="'pr-' + idx">{{ pr }}</li>
+                      </ul>
+                      <p v-else class="remarks-empty-note">
+                        Tarif promotionnel préférentiel appliqué directement sur le prix affiché.
+                      </p>
+                    </div>
+                    <div v-if="remarksModalHotel.remarks?.length" class="remarks-section">
+                      <div class="remarks-section-title">Informations &amp; Remarques de l'établissement</div>
+                      <ul class="remarks-list">
+                        <li v-for="(rm, idx) in remarksModalHotel.remarks" :key="'rm-' + idx">{{ rm }}</li>
+                      </ul>
+                    </div>
+                    <div class="remarks-section">
+                      <div class="remarks-section-title">Conditions d'annulation</div>
+                      <p class="remarks-empty-note">{{ hotelRefundTooltip(remarksModalHotel) }}</p>
+                    </div>
+                  </div>
+                  <div class="remarks-modal-footer">
+                    <button type="button" class="remarks-close-btn" @click="closeRemarksModal">Fermer</button>
+                    <button type="button" class="view-deal-btn" @click="const h = remarksModalHotel; closeRemarksModal(); openHotelDetails(h)">
+                      Voir toutes les chambres
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </Teleport>
 
             <!-- In-filter Empty State (when hotels exist for destination, but active filters match 0) -->
             <div v-if="hotelStore.filteredHotels.length === 0" class="feedback-card empty-card" style="margin: 24px 0;">
@@ -755,6 +948,9 @@ import {
   serializeFiltersToQuery,
   resolveEffectiveCancellationPolicy,
   hotelHasRefundableOffer,
+  hotelHasSpecialOffer,
+  hotelIsPromo,
+  hotelMaxDiscount,
 } from '~/utils/hotelFilterEngine';
 
 const route      = useRoute();
@@ -766,7 +962,29 @@ const stickyWrapperRef    = ref(null);
 const siteHeaderHeight    = ref(72);
 const stickyWrapperHeight = ref(95);
 const showMobileFilters   = ref(false);
+const remarksModalHotel   = ref(null);
 let syncingUrlFromStore   = false;
+
+function openRemarksModal(hotel) {
+  remarksModalHotel.value = hotel;
+}
+
+function closeRemarksModal() {
+  remarksModalHotel.value = null;
+}
+
+function hotelHasRemarksOrSpecial(hotel) {
+  if (!hotel) return false;
+  return hotelHasSpecialOffer(hotel)
+    || (Array.isArray(hotel.promo_remarks) && hotel.promo_remarks.length > 0)
+    || (Array.isArray(hotel.remarks) && hotel.remarks.length > 0);
+}
+
+function toggleQuickRefundable() {
+  hotelStore.filters.cancellationPolicy = hotelStore.filters.cancellationPolicy === 'refundable'
+    ? 'all'
+    : 'refundable';
+}
 
 const isSaudiDestination = computed(() => {
   const code = String(currentDestCode.value || '').toUpperCase();
@@ -777,12 +995,12 @@ const isSaudiDestination = computed(() => {
 
 function isStarSelected(star) {
   const arr = hotelStore.filters?.selectedStars || [];
-  if (star === 0) return arr.length === 0 && !hotelStore.filters?.minStars;
+  if (star === 'all') return arr.length === 0 && !hotelStore.filters?.minStars;
   return arr.includes(star) || (!arr.length && hotelStore.filters?.minStars === star);
 }
 
 function toggleStarFilter(star) {
-  if (star === 0) {
+  if (star === 'all') {
     hotelStore.filters.selectedStars = [];
     hotelStore.filters.minStars = null;
     return;
@@ -808,6 +1026,8 @@ const activeFiltersCount = computed(() => {
   if (hotelStore.filters?.locationCode) count++;
   if (hotelStore.filters?.viewType) count++;
   if (hotelStore.filters?.availabilityType && hotelStore.filters.availabilityType !== 'all') count++;
+  if (hotelStore.filters?.specialOffersOnly) count++;
+  if (hotelStore.filters?.promoOnly) count++;
   if (resolveEffectiveCancellationPolicy(hotelStore.filters) !== 'all') count++;
   return count;
 });
@@ -978,7 +1198,8 @@ function getRouteSearchKey() {
   const rooms     = q.rooms || hotelStore.searchForm.rooms || 1;
   const ages      = q.children_ages || (hotelStore.searchForm.children_ages || []).join(',');
   const rcKey     = JSON.stringify(resolveRouteRoomsConfig(q));
-  return `${destCode}|${hotelId}|${hotelName}|${cIn}|${cOut}|${adults}|${children}|${rooms}|${ages}|${rcKey}`;
+  const availKey  = q.avail_only === '0' || q.include_on_request === '1' ? '0' : '1';
+  return `${destCode}|${hotelId}|${hotelName}|${cIn}|${cOut}|${adults}|${children}|${rooms}|${ages}|${rcKey}|${availKey}`;
 }
 
 // ── Auto-retry state (light single retry; backend already handles BESTPRICE fallback) ─
@@ -1053,6 +1274,9 @@ async function executeSearch(isAutoRetry = false) {
   if (q.nationality) {
     hotelStore.searchForm.nationality = String(q.nationality).toUpperCase();
   }
+  const wantOnReq = q.avail_only === '0' || q.include_on_request === '1';
+  hotelStore.searchForm.avail_only = !wantOnReq;
+  hotelStore.searchForm.include_on_request = wantOnReq;
   if (q.hotel_id) {
     hotelStore.searchForm.hotel_id = String(q.hotel_id);
     // Do not apply text searchName filter when querying by exact hotel_id (prevents 0-result spelling mismatches)
@@ -1158,6 +1382,8 @@ watch(
     hotelStore.filters.availabilityType,
     hotelStore.filters.cancellationPolicy,
     hotelStore.filters.refundableOnly,
+    hotelStore.filters.specialOffersOnly,
+    hotelStore.filters.promoOnly,
     hotelStore.sortBy,
   ],
   () => {
@@ -1300,15 +1526,36 @@ function roomBasisName(code) {
 }
 
 function mealBasisName(code) {
+  const c = String(code || '').trim().toUpperCase();
   const map = {
     H: 'Buffet chaud',
-    C: 'Continental',
     B: 'Buffet froid',
+    U: 'Buffet',
+    M: 'Buffet complet',
+    CU: 'Buffet continental',
+    C: 'Continental',
+    CC: 'Continental à la carte',
+    CF: 'Petit-déjeuner à la carte',
     A: 'Américain',
     E: 'Anglais',
+    J: 'Buffet anglais',
+    Q: 'Italien',
+    AC: 'Petit-déjeuner turc',
+    '2': 'Petit-déjeuner marocain',
+    '4': 'International',
+    '5': 'Intercontinental',
+    '7': 'Européen',
+    '8': 'Espagnol',
+    F: 'Box petit-déjeuner',
+    K: 'Grab & Go',
+    AA: 'Petit-déjeuner express',
+    AD: 'Servi à table',
+    L: 'À la carte',
+    Y: 'Brunch',
+    V: 'Tout compris',
     X: 'Sans PDJ',
   };
-  return map[code] || code || '';
+  return map[c] || c || '';
 }
 
 // ── SEO ────────────────────────────────────────────────────────────────
@@ -2870,5 +3117,293 @@ useHead({
   height: 12px;
   border-width: 2px;
   flex-shrink: 0;
+}
+
+/* ── Special Offers, Promo Filters, Badges & Remarks Modal ────────────── */
+.quick-promo-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.quick-promo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid var(--portal-card-border);
+  background: var(--portal-card-bg);
+  color: var(--portal-title-color);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.quick-promo-pill:hover {
+  border-color: var(--portal-gold);
+}
+.quick-promo-pill.pill-special.active {
+  background: linear-gradient(135deg, #be123c 0%, #e11d48 100%);
+  color: #ffffff;
+  border-color: #be123c;
+}
+.quick-promo-pill.pill-promo.active {
+  background: linear-gradient(135deg, #d97706 0%, #E1AF5A 100%);
+  color: #0C1C39;
+  border-color: #d97706;
+}
+.quick-promo-pill.pill-refund.active {
+  background: linear-gradient(135deg, #047857 0%, #10b981 100%);
+  color: #ffffff;
+  border-color: #047857;
+}
+.pill-dot {
+  font-size: 12px;
+  line-height: 1;
+}
+.pill-count {
+  padding: 1px 6px;
+  font-size: 11px;
+  font-weight: 800;
+  background: rgba(148, 163, 184, 0.18);
+}
+.quick-promo-pill.active .pill-count {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.promo-toggles-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.promo-toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--portal-input-border);
+  background: var(--portal-input-bg);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.promo-toggle-row.active {
+  border-color: var(--portal-gold);
+  background: var(--portal-gold-light);
+}
+.promo-checkbox {
+  width: 15px;
+  height: 15px;
+  accent-color: #d97706;
+  cursor: pointer;
+}
+.promo-toggle-label {
+  flex: 1;
+}
+.promo-toggle-count {
+  font-size: 11px;
+  opacity: 0.75;
+  font-weight: 700;
+}
+
+.special-offer-ribbon {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 3;
+  background: linear-gradient(135deg, #be123c 0%, #e11d48 100%);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 4px 8px;
+  box-shadow: 0 3px 10px rgba(190, 18, 60, 0.35);
+}
+.promo-top-chip {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 3;
+  background: linear-gradient(135deg, #E1AF5A 0%, #C99742 100%);
+  color: #0C1C39;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 4px 8px;
+}
+.unrated-stars-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 3;
+  background: rgba(12, 28, 57, 0.85);
+  color: #E1AF5A;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 7px;
+  border: 1px solid rgba(225, 175, 90, 0.35);
+}
+
+.room-spec-tag {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.remarks-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  background: rgba(225, 29, 72, 0.1);
+  color: #be123c;
+  border: 1px solid rgba(225, 29, 72, 0.35);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.hotel-portal.dark-theme .remarks-trigger-btn,
+:global(html.dark) .remarks-trigger-btn {
+  color: #fda4af;
+  background: rgba(225, 29, 72, 0.18);
+  border-color: rgba(253, 164, 175, 0.35);
+}
+.remarks-trigger-btn:hover {
+  background: #be123c;
+  color: #ffffff;
+}
+
+.price-old-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+.price-old-val {
+  font-size: 12px;
+  font-weight: 600;
+  color: #94a3b8;
+  text-decoration: line-through;
+}
+.price-discount-chip {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 6px;
+  background: rgba(225, 29, 72, 0.15);
+  color: #e11d48;
+  border: 1px solid rgba(225, 29, 72, 0.35);
+}
+
+.remarks-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(7, 17, 36, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.remarks-modal-box {
+  width: 100%;
+  max-width: 560px;
+  background: var(--portal-card-bg);
+  color: var(--portal-title-color);
+  border: 1px solid var(--portal-card-border);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+.remarks-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--portal-card-border);
+}
+.remarks-modal-kicker {
+  display: block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: #e11d48;
+  margin-bottom: 4px;
+}
+.remarks-modal-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+}
+.remarks-modal-close {
+  background: transparent;
+  border: 1px solid var(--portal-card-border);
+  color: var(--portal-title-color);
+  width: 32px;
+  height: 32px;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.remarks-modal-body {
+  padding: 16px 20px;
+  max-height: 60vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.remarks-section {
+  padding: 12px 14px;
+  background: var(--portal-box-bg);
+  border: 1px solid var(--portal-box-border);
+}
+.remarks-section-promo {
+  border-color: rgba(225, 29, 72, 0.35);
+  background: rgba(225, 29, 72, 0.06);
+}
+.remarks-section-title {
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.remarks-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.55;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.remarks-empty-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  opacity: 0.85;
+}
+.remarks-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--portal-card-border);
+}
+.remarks-close-btn {
+  padding: 10px 16px;
+  font-size: 12px;
+  font-weight: 700;
+  background: transparent;
+  border: 1px solid var(--portal-card-border);
+  color: var(--portal-title-color);
+  cursor: pointer;
 }
 </style>

@@ -194,7 +194,7 @@
                                         v-for="dest in group.items"
                                         :key="dest.hotel_id ? ('h-' + dest.hotel_id) : ('d-' + (dest.code || dest.ns_code) + '-' + dest.name)"
                                         class="px-4 py-2.5 hover:bg-primary/10 transition-colors cursor-pointer flex items-center justify-between"
-                                        @click="chooseDestination(dest)"
+                                        @mousedown.prevent="chooseDestination(dest)"
                                     >
                                         <div class="flex items-center gap-2.5 min-w-0">
                                             <UIcon
@@ -616,21 +616,15 @@ const groupedSuggestions = computed(() => {
     const list = hotelStore.destinationSuggestions || []
     if (!list.length) return []
 
-    const cities = list.filter(d => d.type === 'city')
+    const cities = list.filter(d => d.type === 'city' || d.type === 'zone')
     const hotels = list.filter(d => d.type === 'hotel')
     const countries = list.filter(d => d.type === 'country')
     const groups = []
 
-    const firstType = list[0]?.type
-    if (firstType === 'hotel') {
-        if (hotels.length) groups.push({ title: 'HÔTELS & ÉTABLISSEMENTS', icon: 'i-heroicons-building-office-2', iconColor: 'text-amber-500', items: hotels })
-        if (cities.length) groups.push({ title: 'DESTINATIONS & VILLES', icon: 'i-heroicons-map-pin', iconColor: 'text-primary', items: cities })
-        if (countries.length) groups.push({ title: 'PAYS', icon: 'i-heroicons-globe-alt', iconColor: 'text-blue-500', items: countries })
-    } else {
-        if (cities.length) groups.push({ title: 'DESTINATIONS & VILLES', icon: 'i-heroicons-map-pin', iconColor: 'text-primary', items: cities })
-        if (hotels.length) groups.push({ title: 'HÔTELS & ÉTABLISSEMENTS', icon: 'i-heroicons-building-office-2', iconColor: 'text-amber-500', items: hotels })
-        if (countries.length) groups.push({ title: 'PAYS', icon: 'i-heroicons-globe-alt', iconColor: 'text-blue-500', items: countries })
-    }
+    // ALWAYS display Destinations & Villes FIRST, then Hotels, then Countries
+    if (cities.length) groups.push({ title: 'DESTINATIONS & VILLES', icon: 'i-heroicons-map-pin', iconColor: 'text-primary', items: cities })
+    if (hotels.length) groups.push({ title: 'HÔTELS & ÉTABLISSEMENTS', icon: 'i-heroicons-building-office-2', iconColor: 'text-amber-500', items: hotels })
+    if (countries.length) groups.push({ title: 'PAYS', icon: 'i-heroicons-globe-alt', iconColor: 'text-blue-500', items: countries })
     return groups
 })
 
@@ -688,8 +682,9 @@ function selectQuickChip(chip) {
 function triggerHotelSearch() {
     showGuestsPopover.value = false
     if (!destinationCode.value) {
-        if (destinationInput.value && hotelStore.destinationSuggestions.length) {
-            chooseDestination(hotelStore.destinationSuggestions[0])
+        const firstOrdered = groupedSuggestions.value[0]?.items?.[0] || hotelStore.destinationSuggestions[0]
+        if (destinationInput.value && firstOrdered) {
+            chooseDestination(firstOrdered)
         } else {
             toast.add({
                 title: 'Destination requise',
@@ -768,6 +763,7 @@ function triggerHotelSearch() {
         adults: safeAdults,
         children: safeChildren,
         rooms: normalizedRooms.length,
+        avail_only: '1',
         rooms_config: JSON.stringify(normalizedRooms),
         ...(safeAges.length ? { children_ages: safeAges.join(',') } : {}),
         ...(refundableOnly.value ? { refundable_only: '1' } : {}),

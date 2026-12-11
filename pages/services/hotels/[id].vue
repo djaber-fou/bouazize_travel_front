@@ -184,11 +184,23 @@
                   <button
                     type="button"
                     class="filter-pill"
-                    :class="{ active: offersFilter === 'all' && viewFilter === 'all' && selectedMealPlan === 'all' && availabilityFilter === 'all' }"
+                    :class="{ active: offersFilter === 'all' && viewFilter === 'all' && selectedMealPlan === 'all' && availabilityFilter === 'all' && !specialOffersOnly }"
                     @click="resetOffersFilters"
                   >
                     <span>Toutes les offres</span>
                     <span class="pill-count-tag">{{ availableAgreements.length }}</span>
+                  </button>
+
+                  <!-- Special Offers Filter Pill -->
+                  <button
+                    v-if="specialOffersRoomsCount > 0"
+                    type="button"
+                    class="filter-pill filter-pill-special"
+                    :class="{ active: specialOffersOnly }"
+                    @click="specialOffersOnly = !specialOffersOnly"
+                  >
+                    <span>★ Offres spéciales</span>
+                    <span class="pill-count-tag">{{ specialOffersRoomsCount }}</span>
                   </button>
 
                   <!-- Immediate Confirmation Filter Pill -->
@@ -292,6 +304,7 @@
                     <select id="offers-sort-select" v-model="offersSortOrder" class="offers-custom-select">
                       <option value="price_asc">Prix croissant</option>
                       <option value="price_desc">Prix décroissant</option>
+                      <option value="special_first">Offres spéciales en premier</option>
                       <option value="name_asc">Chambre (A - Z)</option>
                     </select>
                   </div>
@@ -338,7 +351,7 @@
 
                 <div class="filter-sub-meta">
                   <button
-                    v-if="offersFilter !== 'all' || viewFilter !== 'all' || selectedMealPlan !== 'all' || availabilityFilter !== 'all'"
+                    v-if="offersFilter !== 'all' || viewFilter !== 'all' || selectedMealPlan !== 'all' || availabilityFilter !== 'all' || specialOffersOnly"
                     type="button"
                     class="reset-inline-filters-btn"
                     @click="resetOffersFilters"
@@ -387,6 +400,9 @@
                   <div class="room-info-col">
                     <div class="room-type-title">
                       <h3>{{ agreement.room_type || hotel.room_basis_name || 'Chambre Standard' }}</h3>
+                      <span v-if="isSpecialAgreement(agreement)" class="special-offer-pill">
+                        ★ Offre spéciale<template v-if="agreement.discount_percent > 0"> -{{ agreement.discount_percent }}%</template>
+                      </span>
                       <span v-if="agreement.is_on_request || agreement.available === false" class="on-request-pill" title="Sous réserve de confirmation du fournisseur (24-48h)">
                         Sur demande
                       </span>
@@ -454,12 +470,32 @@
                         </span>
                       </div>
                     </div>
+
+                    <!-- Promotional & Hotel Remarks (Netstorming Section 29 / MyGo parity) -->
+                    <div
+                      v-if="(agreement.promo_remarks && agreement.promo_remarks.length) || (agreement.remarks && agreement.remarks.length)"
+                      class="offer-remarks-box"
+                    >
+                      <div v-if="agreement.promo_remarks?.length" class="offer-remarks-promo-line">
+                        <strong>Offre spéciale :</strong> {{ agreement.promo_remarks.join(' · ') }}
+                      </div>
+                      <div v-if="agreement.remarks?.length" class="offer-remarks-info-line">
+                        <strong>Remarques :</strong> {{ agreement.remarks.join(' · ') }}
+                      </div>
+                    </div>
                   </div>
 
                   <!-- Price & Action Column Right -->
                   <div class="room-price-col">
                     <div class="pricing-display">
                       <span class="pricing-duration">{{ hotelStore.nights }} nuit(s) • {{ (Number(hotelStore.searchForm.adults) || 2) + (Number(hotelStore.searchForm.children) || 0) }} voyageur(s)<template v-if="Number(hotelStore.searchForm.rooms) > 1"> ({{ hotelStore.searchForm.rooms }} ch.)</template></span>
+                      <div
+                        v-if="agreement.original_price_dzd && agreement.original_price_dzd > (agreement.final_price_dzd || agreement.raw_price)"
+                        class="offer-old-price-row"
+                      >
+                        <span class="offer-old-price-val">{{ formatPrice(agreement.original_price_dzd) }} DZD</span>
+                        <span v-if="agreement.discount_percent > 0" class="offer-discount-badge">-{{ agreement.discount_percent }}%</span>
+                      </div>
                       <div class="pricing-figures">
                         <span class="amount-num">{{ formatPrice(agreement.final_price_dzd || agreement.raw_price) }}</span>
                         <span class="amount-curr">DZD</span>
@@ -1327,6 +1363,16 @@ function toggleMealFilter(val) {
 }
 
 const availabilityFilter = ref('all'); // 'all' | 'immediate' | 'on_request'
+const specialOffersOnly  = ref(false);
+
+function isSpecialAgreement(a) {
+  if (!a) return false;
+  return Boolean(a.is_special_offer || a.special || Number(a.discount_percent || 0) > 0 || (Array.isArray(a.promo_remarks) && a.promo_remarks.length > 0));
+}
+
+const specialOffersRoomsCount = computed(() => {
+  return availableAgreements.value.filter(a => isSpecialAgreement(a)).length;
+});
 
 const immediateRoomsCount = computed(() => {
   return availableAgreements.value.filter(a => a.is_available !== false && !a.is_on_request).length;
@@ -1349,6 +1395,7 @@ function resetOffersFilters() {
   viewFilter.value = 'all';
   selectedMealPlan.value = 'all';
   availabilityFilter.value = 'all';
+  specialOffersOnly.value = false;
 }
 const activePhoto       = ref('');
 const hotelPhotos       = ref([]);
@@ -1642,6 +1689,11 @@ const filteredAgreements = computed(() => {
     list = list.filter(a => a.is_on_request || a.available === false);
   }
 
+  // 1c. Special Offers Filter
+  if (specialOffersOnly.value) {
+    list = list.filter(a => isSpecialAgreement(a));
+  }
+
   const RO_CODES = ['RO', 'S', 'DYU'];
   const BB_CODES = ['RB', 'BB', 'BKCO', 'AMB', 'ALG', 'BKVP', 'PB', 'SON'];
   const HB_CODES = ['RD', 'RL', 'D', 'HB', 'GC', 'HBD', 'HBLD', 'HBLDS', 'HBLSM', 'HBH', 'HBS', 'HBPR', 'HBP', 'HBB', 'HBSP', 'HC', 'HV', 'HFF', 'GGG', 'BEN', 'BBG', 'LLL', 'TTTT', 'ABC', 'MZS', 'LD', 'LDSD', 'IFT', 'SAH', 'STD', 'DXD', 'DNN', 'LNC', 'SLC', 'DLL'];
@@ -1728,6 +1780,16 @@ const filteredAgreements = computed(() => {
       const pA = Number(a.final_price_dzd || a.raw_price || 0);
       const pB = Number(b.final_price_dzd || b.raw_price || 0);
       return pB - pA;
+    });
+  } else if (offersSortOrder.value === 'special_first') {
+    list.sort((a, b) => {
+      const sa = isSpecialAgreement(a) ? 1 : 0;
+      const sb = isSpecialAgreement(b) ? 1 : 0;
+      if (sb !== sa) return sb - sa;
+      const da = Number(a.discount_percent || 0);
+      const db = Number(b.discount_percent || 0);
+      if (db !== da) return db - da;
+      return Number(a.final_price_dzd || a.raw_price || 0) - Number(b.final_price_dzd || b.raw_price || 0);
     });
   } else if (offersSortOrder.value === 'name_asc') {
     list.sort((a, b) => (a.room_type || '').localeCompare(b.room_type || ''));
@@ -4777,5 +4839,67 @@ useHead({
   .pax-inputs-grid {
     grid-template-columns: 1fr !important;
   }
+}
+
+/* ── Special Offers, Strikethrough Discount & Remarks in Room Offers ───── */
+.filter-pill-special.active {
+  background: linear-gradient(135deg, #be123c 0%, #e11d48 100%) !important;
+  color: #ffffff !important;
+  border-color: #be123c !important;
+}
+.special-offer-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  background: linear-gradient(135deg, #be123c 0%, #e11d48 100%);
+  color: #ffffff;
+}
+.offer-remarks-box {
+  margin-top: 10px;
+  padding: 8px 11px;
+  border-left: 3px solid #e11d48;
+  background: rgba(225, 29, 72, 0.06);
+  font-size: 12px;
+  line-height: 1.45;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.offer-remarks-promo-line {
+  color: #be123c;
+  font-weight: 600;
+}
+:global(html.dark) .offer-remarks-promo-line,
+.hotel-detail-page.dark-theme .offer-remarks-promo-line {
+  color: #fda4af;
+}
+.offer-remarks-info-line {
+  opacity: 0.88;
+}
+.offer-old-price-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+.offer-old-price-val {
+  font-size: 12px;
+  font-weight: 600;
+  color: #94a3b8;
+  text-decoration: line-through;
+}
+.offer-discount-badge {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 6px;
+  background: rgba(225, 29, 72, 0.15);
+  color: #e11d48;
+  border: 1px solid rgba(225, 29, 72, 0.35);
 }
 </style>

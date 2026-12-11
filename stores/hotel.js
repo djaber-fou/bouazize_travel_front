@@ -49,6 +49,8 @@ export const useHotelStore = defineStore('hotel', {
         { adults: 2, children: 0, children_ages: [], type: 'dbl', berceau: false },
       ],
       nationality: 'DZ',
+      avail_only: true,
+      include_on_request: false,
     },
     destinationSuggestions: [],
     loadingDestinations: false,
@@ -227,6 +229,7 @@ export const useHotelStore = defineStore('hotel', {
         this.searchForm.rooms || 1,
         (this.searchForm.children_ages || []).join(','),
         JSON.stringify(this.searchForm.rooms_config || []),
+        this.searchForm.avail_only === false ? '0' : '1',
       ].join('|');
 
       try {
@@ -283,23 +286,33 @@ export const useHotelStore = defineStore('hotel', {
      * Called immediately after the initial 50-hotel chunk is displayed.
      * Once loaded, filteredHotels operates over the full dataset.
      */
-    async _backgroundLoadAllHotels(sessionId, initialChunk = []) {
-      if (this.loadingAllHotels) return;
+    async _backgroundLoadAllHotels(sessionId, initialChunk = [], attempt = 1) {
+      if (this.loadingAllHotels && attempt === 1) return;
       this.loadingAllHotels = true;
       try {
         const data = await getAllHotelSearchResults(sessionId);
         const res = data?.data ?? {};
         if (Array.isArray(res.hotels) && res.hotels.length > 0) {
           this.allHotels = res.hotels;
+          this.allHotelsLoaded = true;
+          this.loadingAllHotels = false;
+        } else if (attempt < 2) {
+          await new Promise((r) => setTimeout(r, 1200));
+          return this._backgroundLoadAllHotels(sessionId, initialChunk, attempt + 1);
         } else {
           this.allHotels = [...initialChunk];
+          this.allHotelsLoaded = true;
+          this.loadingAllHotels = false;
         }
-        this.allHotelsLoaded = true;
       } catch (err) {
+        if (attempt < 2) {
+          console.info('[HotelStore] Retrying full-load after transient error:', err?.message);
+          await new Promise((r) => setTimeout(r, 1200));
+          return this._backgroundLoadAllHotels(sessionId, initialChunk, attempt + 1);
+        }
         console.warn('[HotelStore] Full-load fallback to initial chunk:', err?.message);
         this.allHotels = [...initialChunk];
         this.allHotelsLoaded = true;
-      } finally {
         this.loadingAllHotels = false;
       }
     },

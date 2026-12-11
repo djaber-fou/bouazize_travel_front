@@ -98,18 +98,21 @@
                 v-model="destinationQuery"
                 type="text"
                 class="form-ctrl input-dest"
-                placeholder="Destination, Hôtel ou Wilaya (ex: Park Mall Sétif, Golden Rose, Paris, Moscou, Bali...)"
+                placeholder="Ville, Destination ou nom d'hôtel (ex: Istanbul, Paris, Sultan Hostel, El Aurassi...)"
                 autocomplete="off"
                 @input="onDestinationInput"
                 @focus="onFocusDest"
                 @blur="onBlurDest"
+                @keydown.enter.prevent="onDestinationEnter"
+                @keydown.escape="showSuggestions = false"
               />
               <div v-if="hotelStore.loadingDestinations" class="input-spinner">
                 <span class="spinner-dot"></span>
               </div>
 
               <!-- Autocomplete suggestions dropdown -->
-              <div v-if="showSuggestions && destinationSuggestions.length" class="dest-dropdown">
+              <div v-if="showSuggestions && (destinationSuggestions.length || destinationQuery.trim().length >= 2)" class="dest-dropdown">
+                <template v-if="groupedSuggestions.length">
                 <div v-for="group in groupedSuggestions" :key="group.title" class="dest-group">
                   <div class="dest-group-header">
                     <svg v-if="group.type === 'city'" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-3.5 h-3.5 text-portal-gold">
@@ -160,6 +163,13 @@
                       <span class="dest-code">{{ dest.code || dest.ns_code }}</span>
                     </div>
                   </div>
+                </div>
+                </template>
+                <div v-else-if="hotelStore.loadingDestinations" style="padding: 14px; text-align: center; font-size: 12px; opacity: 0.75;">
+                  Recherche des destinations et hôtels en cours...
+                </div>
+                <div v-else style="padding: 14px; text-align: center; font-size: 12px; opacity: 0.75;">
+                  Aucune ville ou hôtel trouvé pour « {{ destinationQuery }} ». Essayez avec le nom de la ville ou un autre mot-clé.
                 </div>
               </div>
 
@@ -844,8 +854,10 @@ const minCheckout = computed(() => {
 });
 
 const canSearch = computed(() => {
+  const hasDest = !!hotelStore.searchForm.destination_code
+    || (destinationQuery.value.trim().length >= 2 && destinationSuggestions.value.length > 0);
   return (
-    !!hotelStore.searchForm.destination_code &&
+    hasDest &&
     !!hotelStore.searchForm.check_in &&
     !!hotelStore.searchForm.check_out &&
     nights.value > 0
@@ -961,23 +973,27 @@ const groupedSuggestions = computed(() => {
   const list = destinationSuggestions.value || [];
   if (!list.length) return [];
 
-  const cities = list.filter(d => d.type === 'city');
+  const cities = list.filter(d => d.type === 'city' || d.type === 'zone');
   const hotels = list.filter(d => d.type === 'hotel');
   const countries = list.filter(d => d.type === 'country');
   const groups = [];
 
-  const firstType = list[0]?.type;
-  if (firstType === 'hotel') {
-    if (hotels.length) groups.push({ type: 'hotel', title: 'Hôtels & Établissements', items: hotels });
-    if (cities.length) groups.push({ type: 'city', title: 'Destinations & Villes', items: cities });
-    if (countries.length) groups.push({ type: 'country', title: 'Pays', items: countries });
-  } else {
-    if (cities.length) groups.push({ type: 'city', title: 'Destinations & Villes', items: cities });
-    if (hotels.length) groups.push({ type: 'hotel', title: 'Hôtels & Établissements', items: hotels });
-    if (countries.length) groups.push({ type: 'country', title: 'Pays', items: countries });
-  }
+  // ALWAYS display Destinations & Villes FIRST, then Hotels, then Countries
+  if (cities.length) groups.push({ type: 'city', title: 'Destinations & Villes', items: cities });
+  if (hotels.length) groups.push({ type: 'hotel', title: 'Hôtels & Établissements', items: hotels });
+  if (countries.length) groups.push({ type: 'country', title: 'Pays', items: countries });
   return groups;
 });
+
+function onDestinationEnter() {
+  if (!hotelStore.searchForm.destination_code && groupedSuggestions.value.length > 0) {
+    const firstItem = groupedSuggestions.value[0]?.items?.[0];
+    if (firstItem) {
+      selectDestination(firstItem);
+    }
+  }
+  showSuggestions.value = false;
+}
 
 function onFocusDest() {
   if (destinationQuery.value.trim().length >= 2) {
@@ -1010,7 +1026,7 @@ async function onDestinationInput() {
     destinationSuggestions.value = hotelStore.destinationSuggestions.length > 0
       ? hotelStore.destinationSuggestions
       : [];
-    showSuggestions.value = destinationSuggestions.value.length > 0;
+    showSuggestions.value = true;
   }, 200);
 }
 
@@ -1071,6 +1087,10 @@ function clearAllRecentSearches() {
 }
 
 async function triggerSearch() {
+  if (!hotelStore.searchForm.destination_code && groupedSuggestions.value.length > 0) {
+    const firstItem = groupedSuggestions.value[0]?.items?.[0];
+    if (firstItem) selectDestination(firstItem);
+  }
   if (!canSearch.value) return;
 
   const normalizedRoomsConfig = rooms.value.slice(0, 5).map(r => {
@@ -1144,6 +1164,10 @@ async function triggerSearch() {
   query.km = km.value || 5;
   if (geocodage.value) query.geocodage = geocodage.value;
   if (advancedOptions.value.refundableOnly) query.refundable_only = '1';
+  query.avail_only = advancedOptions.value.availableOnly === false ? '0' : '1';
+  if (advancedOptions.value.availableOnly === false) {
+    query.include_on_request = '1';
+  }
 
   isNavigating.value = true;
   navigateTo({
