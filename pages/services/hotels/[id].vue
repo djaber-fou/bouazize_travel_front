@@ -69,13 +69,14 @@
                 </div>
 
                 <!-- Stars overlay -->
-                <div class="hero-stars-badge" v-if="hotel.stars">
+                <div class="hero-stars-badge" v-if="hotel.stars > 0">
                   <UIcon v-for="s in hotel.stars" :key="s" name="i-heroicons-star-20-solid" class="w-4 h-4 text-amber-400 inline" />
                   <UIcon v-for="s in (5 - hotel.stars)" :key="'off'+s" name="i-heroicons-star-20-solid" class="w-4 h-4 text-slate-300 dark:text-slate-600 inline" />
                 </div>
 
-                <!-- Category badge -->
-                <span class="hero-category-chip">Hôtel {{ hotel.stars }} étoiles</span>
+                <!-- Category / Classification badge -->
+                <span v-if="hotel.stars > 0" class="hero-category-chip">Hôtel {{ hotel.stars }} étoile{{ hotel.stars > 1 ? 's' : '' }}</span>
+                <span v-else class="hero-category-chip">{{ hotel.classification_label || 'Établissement Touristique' }}</span>
               </div>
 
               <!-- Thumbnails row -->
@@ -104,6 +105,23 @@
                     </svg>
                     <span>{{ hotel.address || hotel.hotel_city }}</span>
                   </p>
+                  <div v-if="hotel.location_name || hotel.distance_label || hotel.distances?.airport_km || hotel.distances?.metro_km" class="hotel-distance-meta-row">
+                    <span v-if="hotel.location_name" class="dist-meta-badge">
+                      {{ hotel.location_name }}
+                    </span>
+                    <span v-if="hotel.distance_label" class="dist-meta-badge dist-meta-center">
+                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-3.5 h-3.5">
+                        <path fill-rule="evenodd" d="M9.69 18.933l.003.001C9.89 19.02 10 19 10 19s.11.02.308-.066l.002-.001.006-.003.018-.008a5.741 5.741 0 00.281-.14c.186-.096.446-.24.757-.433.62-.384 1.445-.966 2.274-1.765C15.302 14.988 17 12.493 17 9A7 7 0 103 9c0 3.492 1.698 5.988 3.355 7.584a13.731 13.731 0 002.273 1.765 11.842 11.842 0 00.976.544l.062.029.018.008.006.003zM10 11.25a2.25 2.25 0 100-4.5 2.25 2.25 0 000 4.5z" clip-rule="evenodd"/>
+                      </svg>
+                      <span>{{ hotel.distance_label }}</span>
+                    </span>
+                    <span v-if="hotel.distances?.metro_km" class="dist-meta-badge">
+                      Métro : {{ hotel.distances.metro_km }} km
+                    </span>
+                    <span v-if="hotel.distances?.airport_km" class="dist-meta-badge">
+                      Aéroport : {{ hotel.distances.airport_km }} km
+                    </span>
+                  </div>
                 </div>
               </div>
 
@@ -471,17 +489,25 @@
                       </div>
                     </div>
 
-                    <!-- Promotional & Hotel Remarks (Netstorming Section 29 / MyGo parity) -->
+                    <!-- Clean MyGo-Style On-Demand Conditions & Remarks Button (No Red Inline Box) -->
                     <div
-                      v-if="(agreement.promo_remarks && agreement.promo_remarks.length) || (agreement.remarks && agreement.remarks.length)"
-                      class="offer-remarks-box"
+                      v-if="hasOfferDetails(agreement)"
+                      class="offer-details-trigger-row"
                     >
-                      <div v-if="agreement.promo_remarks?.length" class="offer-remarks-promo-line">
-                        <strong>Offre spéciale :</strong> {{ agreement.promo_remarks.join(' · ') }}
-                      </div>
-                      <div v-if="agreement.remarks?.length" class="offer-remarks-info-line">
-                        <strong>Remarques :</strong> {{ agreement.remarks.join(' · ') }}
-                      </div>
+                      <button
+                        type="button"
+                        class="offer-details-btn"
+                        :class="{ 'is-special': isSpecialAgreement(agreement) }"
+                        @click.stop="openOfferDetailsModal(agreement)"
+                      >
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="offer-details-ico">
+                          <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a.75.75 0 000 1.5h.253a.25.25 0 01.244.304l-.459 2.066A1.75 1.75 0 0010.747 15H11a.75.75 0 000-1.5h-.253a.25.25 0 01-.244-.304l.459-2.066A1.75 1.75 0 009.253 9H9z" clip-rule="evenodd" />
+                        </svg>
+                        <span>{{ isSpecialAgreement(agreement) ? '★ Offre spéciale & Remarques' : 'Conditions & Remarques' }}</span>
+                      </button>
+                      <span v-if="agreement.city_tax_summary" class="offer-tax-pill">
+                        Taxe locale sur place
+                      </span>
                     </div>
                   </div>
 
@@ -574,6 +600,94 @@
               </div>
             </div>
           </section>
+
+          <!-- ── Modal Popin : Conditions, Taxes & Remarques de l'Offre ── -->
+          <Teleport to="body">
+            <Transition name="modal-fade">
+              <div
+                v-if="offerDetailsModalAgreement"
+                class="offer-modal-backdrop hotel-detail-page"
+                :class="{ 'dark-theme': isDark }"
+                @click.self="closeOfferDetailsModal"
+              >
+                <div class="offer-modal-card" role="dialog" aria-modal="true" aria-labelledby="offer-modal-heading">
+                  <div class="offer-modal-header">
+                    <div>
+                      <span class="offer-modal-kicker">
+                        {{ isSpecialAgreement(offerDetailsModalAgreement) ? 'Offre spéciale & Conditions' : 'Conditions & Remarques' }}
+                      </span>
+                      <h3 id="offer-modal-heading" class="offer-modal-title">
+                        {{ offerDetailsModalAgreement.room_type || hotel?.hotel_name }}
+                      </h3>
+                    </div>
+                    <button
+                      type="button"
+                      class="offer-modal-close"
+                      aria-label="Fermer"
+                      @click="closeOfferDetailsModal"
+                    >
+                      &times;
+                    </button>
+                  </div>
+
+                  <div class="offer-modal-body">
+                    <div
+                      v-if="isSpecialAgreement(offerDetailsModalAgreement)"
+                      class="offer-modal-section offer-modal-section-promo"
+                    >
+                      <div class="offer-modal-section-title">
+                        ★ Offre spéciale active<template v-if="offerDetailsModalAgreement.discount_percent > 0"> (-{{ offerDetailsModalAgreement.discount_percent }}%)</template>
+                      </div>
+                      <ul v-if="offerDetailsModalAgreement.promo_remarks?.length" class="offer-modal-list">
+                        <li v-for="(pr, idx) in offerDetailsModalAgreement.promo_remarks" :key="'om-pr-' + idx">{{ pr }}</li>
+                      </ul>
+                      <p v-else class="offer-modal-text">
+                        Tarif promotionnel préférentiel appliqué directement sur le prix affiché.
+                      </p>
+                    </div>
+
+                    <div
+                      v-if="offerDetailsModalAgreement.city_tax_summary"
+                      class="offer-modal-section offer-modal-section-tax"
+                    >
+                      <div class="offer-modal-section-title">Taxe de séjour (à régler sur place)</div>
+                      <p class="offer-modal-text">{{ offerDetailsModalAgreement.city_tax_summary }}</p>
+                    </div>
+
+                    <div
+                      v-if="offerDetailsModalAgreement.remarks?.length"
+                      class="offer-modal-section"
+                    >
+                      <div class="offer-modal-section-title">Remarques importantes</div>
+                      <ul class="offer-modal-list">
+                        <li v-for="(rm, idx) in offerDetailsModalAgreement.remarks" :key="'om-rm-' + idx">{{ rm }}</li>
+                      </ul>
+                    </div>
+
+                    <div class="offer-modal-section">
+                      <div class="offer-modal-section-title">Politique d'annulation</div>
+                      <p class="offer-modal-text">
+                        {{ offerDetailsModalAgreement.cancellation_policy || (offerDetailsModalAgreement.is_fully_refundable ? 'Annulation gratuite selon la date limite indiquée.' : "Tarif non remboursable. Aucun remboursement en cas d'annulation ou de non-présentation.") }}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="offer-modal-footer">
+                    <button type="button" class="offer-modal-btn-secondary" @click="closeOfferDetailsModal">
+                      Fermer
+                    </button>
+                    <button
+                      type="button"
+                      class="offer-modal-btn-primary"
+                      @click="const ag = offerDetailsModalAgreement; closeOfferDetailsModal(); chooseAgreement(ag)"
+                    >
+                      Sélectionner cette offre
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </Transition>
+          </Teleport>
 
           <!-- ── Modal Popin : Coordonnées des Voyageurs ── -->
           <Teleport to="body">
@@ -1001,10 +1115,13 @@
               />
               <div class="mini-hotel-details">
                 <h4 class="mini-hotel-name">{{ hotel.hotel_name }}</h4>
-                <div class="mini-stars">
+                <div v-if="hotel.stars > 0" class="mini-stars">
                   <UIcon v-for="s in hotel.stars" :key="s" name="i-heroicons-star-20-solid" class="w-3.5 h-3.5 text-amber-400 inline" />
                 </div>
-                <span class="mini-city">{{ hotel.hotel_city }}</span>
+                <span v-else-if="hotel.classification_label" class="mini-classification-tag">
+                  {{ hotel.classification_label }}
+                </span>
+                <span class="mini-city">{{ hotel.hotel_city }}<template v-if="hotel.distance_label"> · {{ hotel.distance_label }}</template></span>
               </div>
             </div>
 
@@ -1364,10 +1481,27 @@ function toggleMealFilter(val) {
 
 const availabilityFilter = ref('all'); // 'all' | 'immediate' | 'on_request'
 const specialOffersOnly  = ref(false);
+const offerDetailsModalAgreement = ref(null);
 
 function isSpecialAgreement(a) {
   if (!a) return false;
   return Boolean(a.is_special_offer || a.special || Number(a.discount_percent || 0) > 0 || (Array.isArray(a.promo_remarks) && a.promo_remarks.length > 0));
+}
+
+function hasOfferDetails(a) {
+  if (!a) return false;
+  return isSpecialAgreement(a)
+    || Boolean(a.city_tax_summary)
+    || (Array.isArray(a.promo_remarks) && a.promo_remarks.length > 0)
+    || (Array.isArray(a.remarks) && a.remarks.length > 0);
+}
+
+function openOfferDetailsModal(agreement) {
+  offerDetailsModalAgreement.value = agreement;
+}
+
+function closeOfferDetailsModal() {
+  offerDetailsModalAgreement.value = null;
 }
 
 const specialOffersRoomsCount = computed(() => {
@@ -1524,7 +1658,7 @@ onMounted(async () => {
       adults: rAd,
       children: rCh,
       children_ages: rawA.slice(0, rCh).map(Number),
-      type: rAd === 2 && r.type === 'twn' ? 'twn' : 'dbl',
+      type: rAd === 2 && (r.type === 'twn' || r.type === 'any') ? r.type : 'dbl',
       berceau: Boolean(r.berceau || r.has_cot),
     };
   });
@@ -1541,10 +1675,12 @@ onMounted(async () => {
   }
 
   // 3. Fetch full hotel static details AND live room agreements
-  //    Pass rooms_config to query exact per-room occupancy
+  //    Pass rooms_config, destination_code, and room_type to query exact per-room occupancy & distance
   loadingOffersAndImages.value = true;
   try {
     const res = await fetchHotelDetails(hotelId, {
+      destination_code: route.query.destination_code || hotelStore.searchForm.destination_code || cached?.hotel_city || '',
+      room_type: route.query.room_type || hotelStore.searchForm.room_type || resolvedRoomsConfig[0]?.type || 'dbl',
       check_in: checkIn,
       check_out: checkOut,
       adults: hotelStore.searchForm.adults,
@@ -1561,12 +1697,26 @@ onMounted(async () => {
         ? details.agreements
         : (hotel.value?.agreements?.length ? hotel.value.agreements : []);
 
+      const resolvedStars = (details.stars !== undefined && details.stars !== null)
+        ? Number(details.stars)
+        : (hotel.value?.stars !== undefined && hotel.value?.stars !== null ? Number(hotel.value.stars) : 0);
+
       hotel.value = {
         hotel_code: details.hotel_id || hotelId,
         hotel_name: details.name || hotel.value?.hotel_name || ('Hôtel ' + hotelId),
         address: details.address || hotel.value?.address || '',
         hotel_city: details.city || hotel.value?.hotel_city || '',
-        stars: details.stars || hotel.value?.stars || 3,
+        stars: resolvedStars,
+        classification: details.classification || hotel.value?.classification || null,
+        classification_label: details.classification_label || hotel.value?.classification_label || null,
+        location_code: details.location_code || hotel.value?.location_code || null,
+        location_name: details.location_name || hotel.value?.location_name || null,
+        zone: details.zone || hotel.value?.zone || null,
+        latitude: details.latitude ?? hotel.value?.latitude ?? null,
+        longitude: details.longitude ?? hotel.value?.longitude ?? null,
+        distance_to_center_km: details.distance_to_center_km ?? hotel.value?.distance_to_center_km ?? null,
+        distance_label: details.distance_label || hotel.value?.distance_label || null,
+        distances: details.distances || hotel.value?.distances || {},
         description: details.description || hotel.value?.description || '',
         pictures: details.pictures?.length ? details.pictures : (hotel.value?.pictures || []),
         agreements: mergedAgreements,
@@ -1575,6 +1725,7 @@ onMounted(async () => {
       };
 
       hotelStore.selectedHotel = hotel.value;
+      hotelStore.syncHotelLivePrice(hotelId, details);
       try {
         sessionStorage.setItem('current_hotel_' + hotelId, JSON.stringify(hotel.value));
       } catch {}
@@ -1632,8 +1783,12 @@ onMounted(async () => {
   }
 
   const handleKeydown = (e) => {
-    if (e.key === 'Escape' && showBookingForm.value) {
-      showBookingForm.value = false;
+    if (e.key === 'Escape') {
+      if (offerDetailsModalAgreement.value) {
+        offerDetailsModalAgreement.value = null;
+      } else if (showBookingForm.value) {
+        showBookingForm.value = false;
+      }
     }
   };
   window.addEventListener('keydown', handleKeydown);
@@ -4859,27 +5014,249 @@ useHead({
   background: linear-gradient(135deg, #be123c 0%, #e11d48 100%);
   color: #ffffff;
 }
-.offer-remarks-box {
+.hotel-distance-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.dist-meta-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(148, 163, 184, 0.14);
+  color: var(--dt-text-main, #334155);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+}
+.dist-meta-center {
+  background: rgba(217, 119, 6, 0.12);
+  color: #b45309;
+  border-color: rgba(217, 119, 6, 0.35);
+}
+:global(html.dark) .dist-meta-center,
+.hotel-detail-page.dark-theme .dist-meta-center {
+  color: #fbbf24;
+  background: rgba(217, 119, 6, 0.16);
+  border-color: rgba(251, 191, 36, 0.32);
+}
+.mini-classification-tag {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: #b45309;
+  background: rgba(217, 119, 6, 0.12);
+  padding: 1px 6px;
+  margin: 2px 0;
+}
+:global(html.dark) .mini-classification-tag,
+.hotel-detail-page.dark-theme .mini-classification-tag {
+  color: #fbbf24;
+}
+
+/* ── Clean MyGo-Style Conditions & Remarques Button + Modal (No Red Inline Box) ── */
+.offer-details-trigger-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
   margin-top: 10px;
-  padding: 8px 11px;
-  border-left: 3px solid #e11d48;
-  background: rgba(225, 29, 72, 0.06);
-  font-size: 12px;
-  line-height: 1.45;
+}
+.offer-details-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #334155;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.offer-details-btn:hover {
+  background: #e2e8f0;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+:global(html.dark) .offer-details-btn,
+.hotel-detail-page.dark-theme .offer-details-btn {
+  color: #cbd5e1;
+  background: rgba(148, 163, 184, 0.12);
+  border-color: #263b63;
+}
+:global(html.dark) .offer-details-btn:hover,
+.hotel-detail-page.dark-theme .offer-details-btn:hover {
+  background: rgba(148, 163, 184, 0.22);
+  border-color: #475569;
+  color: #ffffff;
+}
+.offer-details-btn.is-special {
+  color: #92400e;
+  background: rgba(217, 119, 6, 0.1);
+  border-color: rgba(217, 119, 6, 0.38);
+}
+.offer-details-btn.is-special:hover {
+  background: rgba(217, 119, 6, 0.2);
+}
+:global(html.dark) .offer-details-btn.is-special,
+.hotel-detail-page.dark-theme .offer-details-btn.is-special {
+  color: #fbbf24;
+  background: rgba(217, 119, 6, 0.16);
+  border-color: rgba(251, 191, 36, 0.38);
+}
+.offer-details-ico {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+.offer-tax-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #64748b;
+  background: rgba(148, 163, 184, 0.1);
+  border: 1px dashed rgba(148, 163, 184, 0.4);
+  border-radius: 999px;
+}
+:global(html.dark) .offer-tax-pill,
+.hotel-detail-page.dark-theme .offer-tax-pill {
+  color: #94a3b8;
+  border-color: rgba(148, 163, 184, 0.28);
+}
+
+.offer-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(7, 17, 36, 0.72);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.offer-modal-card {
+  width: 100%;
+  max-width: 560px;
+  background: var(--dt-box-bg, #ffffff);
+  color: var(--dt-text-main, #0f172a);
+  border: 1px solid var(--dt-card-border, #e2e8f0);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
+  overflow: hidden;
+}
+.offer-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--dt-card-border, #e2e8f0);
+}
+.offer-modal-kicker {
+  display: block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: #d97706;
+  margin-bottom: 3px;
+}
+.offer-modal-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.offer-modal-close {
+  background: transparent;
+  border: 1px solid var(--dt-card-border, #cbd5e1);
+  color: var(--dt-text-main, #334155);
+  width: 32px;
+  height: 32px;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.offer-modal-body {
+  padding: 16px 20px;
+  max-height: 62vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.offer-modal-section {
+  padding: 12px 14px;
+  background: rgba(148, 163, 184, 0.08);
+  border: 1px solid var(--dt-card-border, #e2e8f0);
+}
+.offer-modal-section-promo {
+  background: rgba(217, 119, 6, 0.08);
+  border-color: rgba(217, 119, 6, 0.35);
+}
+.offer-modal-section-tax {
+  background: rgba(14, 165, 233, 0.07);
+  border-color: rgba(14, 165, 233, 0.3);
+}
+.offer-modal-section-title {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin-bottom: 6px;
+}
+.offer-modal-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.55;
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
-.offer-remarks-promo-line {
-  color: #be123c;
-  font-weight: 600;
+.offer-modal-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  opacity: 0.9;
 }
-:global(html.dark) .offer-remarks-promo-line,
-.hotel-detail-page.dark-theme .offer-remarks-promo-line {
-  color: #fda4af;
+.offer-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--dt-card-border, #e2e8f0);
 }
-.offer-remarks-info-line {
-  opacity: 0.88;
+.offer-modal-btn-secondary {
+  padding: 9px 16px;
+  font-size: 12px;
+  font-weight: 700;
+  background: transparent;
+  border: 1px solid var(--dt-card-border, #cbd5e1);
+  color: var(--dt-text-main, #334155);
+  cursor: pointer;
+}
+.offer-modal-btn-primary {
+  padding: 9px 18px;
+  font-size: 12px;
+  font-weight: 800;
+  background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+  color: #ffffff;
+  border: none;
+  cursor: pointer;
 }
 .offer-old-price-row {
   display: flex;

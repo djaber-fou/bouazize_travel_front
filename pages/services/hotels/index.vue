@@ -88,7 +88,7 @@
           </button>
         </div>
 
-        <!-- ROW 1: Destination + Geocodage + KM -->
+        <!-- ROW 1: Destination + Distance du centre -->
         <div class="form-row-grid row-destination">
           <div class="form-col col-destination">
             <label class="form-label">CHOISISSEZ VOTRE DESTINATION</label>
@@ -175,6 +175,21 @@
 
             </div>
           </div>
+
+          <div class="form-col col-distance">
+            <label class="form-label" for="search-max-distance">DISTANCE DU CENTRE</label>
+            <div class="select-wrap">
+              <select id="search-max-distance" v-model="maxDistanceKm" class="form-ctrl">
+                <option value="">Toutes distances</option>
+                <option value="1">≤ 1 km (Centre)</option>
+                <option value="2">≤ 2 km</option>
+                <option value="5">≤ 5 km</option>
+                <option value="10">≤ 10 km</option>
+                <option value="15">≤ 15 km</option>
+                <option value="25">≤ 25 km</option>
+              </select>
+            </div>
+          </div>
         </div>
 
         <!-- ROW 2: Dates + Nuits + Chambres -->
@@ -243,6 +258,21 @@
                 title="Ajouter une chambre"
                 @click="addRoom"
               >+</button>
+            </div>
+          </div>
+
+          <div class="form-col col-distance">
+            <label class="form-label" for="search-max-distance">DISTANCE DU CENTRE</label>
+            <div class="select-wrap">
+              <select id="search-max-distance" v-model="maxDistanceKm" class="form-ctrl">
+                <option value="">Toutes distances</option>
+                <option value="1">≤ 1 km (Centre)</option>
+                <option value="2">≤ 2 km</option>
+                <option value="5">≤ 5 km</option>
+                <option value="10">≤ 10 km</option>
+                <option value="15">≤ 15 km</option>
+                <option value="25">≤ 25 km</option>
+              </select>
             </div>
           </div>
         </div>
@@ -335,6 +365,17 @@
                   />
                   <span>Chambre Twin</span>
                 </label>
+                <label class="radio-label" title="Afficher les offres Double et Twin ensemble">
+                  <input
+                    :id="`room-${idx}-type-any`"
+                    v-model="room.type"
+                    type="radio"
+                    :name="`room-type-${idx}`"
+                    value="any"
+                    class="custom-radio"
+                  />
+                  <span>Double ou Twin</span>
+                </label>
               </div>
               <div v-else class="room-field-item room-types-item">
                 <span class="text-xs font-semibold px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
@@ -358,6 +399,21 @@
                   </select>
                 </div>
               </div>
+            </div>
+          </div>
+
+          <div class="form-col col-distance">
+            <label class="form-label" for="search-max-distance">DISTANCE DU CENTRE</label>
+            <div class="select-wrap">
+              <select id="search-max-distance" v-model="maxDistanceKm" class="form-ctrl">
+                <option value="">Toutes distances</option>
+                <option value="1">≤ 1 km (Centre)</option>
+                <option value="2">≤ 2 km</option>
+                <option value="5">≤ 5 km</option>
+                <option value="10">≤ 10 km</option>
+                <option value="15">≤ 15 km</option>
+                <option value="25">≤ 25 km</option>
+              </select>
             </div>
           </div>
         </div>
@@ -474,6 +530,21 @@
                   <span>Hôtels disponibles uniquement</span>
                 </label>
               </div>
+            </div>
+          </div>
+
+          <div class="form-col col-distance">
+            <label class="form-label" for="search-max-distance">DISTANCE DU CENTRE</label>
+            <div class="select-wrap">
+              <select id="search-max-distance" v-model="maxDistanceKm" class="form-ctrl">
+                <option value="">Toutes distances</option>
+                <option value="1">≤ 1 km (Centre)</option>
+                <option value="2">≤ 2 km</option>
+                <option value="5">≤ 5 km</option>
+                <option value="10">≤ 10 km</option>
+                <option value="15">≤ 15 km</option>
+                <option value="25">≤ 25 km</option>
+              </select>
             </div>
           </div>
         </div>
@@ -720,8 +791,7 @@ async function loadDestinationStats() {
     }
   } catch { /* keep placeholder */ }
 }
-const geocodage              = ref('');
-const km                     = ref(5);
+const maxDistanceKm          = ref('');
 const nights                 = ref(2);
 const flexibleDates          = ref(false);
 const showAdvanced           = ref(false);
@@ -805,7 +875,7 @@ onMounted(() => {
           adults: ad,
           children: ch,
           childrenAges: ages,
-          type: r.type === 'twn' ? 'twn' : 'dbl',
+          type: r.type === 'twn' ? 'twn' : (r.type === 'any' ? 'any' : 'dbl'),
           berceau: ad >= 2 && ad <= 3 ? Boolean(r.berceau || r.has_cot) : false,
         };
       });
@@ -1102,7 +1172,7 @@ async function triggerSearch() {
       adults: ad,
       children: ch,
       children_ages: ages,
-      type: ad === 2 && r.type === 'twn' ? 'twn' : 'dbl',
+      type: ad === 2 && (r.type === 'twn' || r.type === 'any') ? r.type : 'dbl',
       berceau: ad >= 2 && ad <= 3 ? Boolean(r.berceau) : false,
     };
   });
@@ -1115,7 +1185,7 @@ async function triggerSearch() {
   hotelStore.searchForm.adults        = totalAdults;
   hotelStore.searchForm.children      = totalChildren;
   hotelStore.searchForm.children_ages = allChildrenAges;
-  hotelStore.searchForm.room_type     = firstRoom.adults === 2 && firstRoom.type === 'twn' ? 'twn' : 'dbl';
+  hotelStore.searchForm.room_type     = firstRoom.adults === 2 && (firstRoom.type === 'twn' || firstRoom.type === 'any') ? firstRoom.type : 'dbl';
   hotelStore.searchForm.rooms         = normalizedRoomsConfig.length;
   hotelStore.searchForm.rooms_config  = normalizedRoomsConfig;
 
@@ -1161,8 +1231,12 @@ async function triggerSearch() {
   if (hotelStore.searchForm.hotel_name) query.hotel_name = hotelStore.searchForm.hotel_name;
   if (advancedOptions.value.stars) query.stars = advancedOptions.value.stars;
   if (advancedOptions.value.currency) query.currency = advancedOptions.value.currency;
-  query.km = km.value || 5;
-  if (geocodage.value) query.geocodage = geocodage.value;
+  if (hotelStore.searchForm.room_type && hotelStore.searchForm.room_type !== 'dbl') {
+    query.room_type = hotelStore.searchForm.room_type;
+  }
+  if (maxDistanceKm.value !== '' && Number(maxDistanceKm.value) > 0) {
+    query.f_max_dist = String(maxDistanceKm.value);
+  }
   if (advancedOptions.value.refundableOnly) query.refundable_only = '1';
   query.avail_only = advancedOptions.value.availableOnly === false ? '0' : '1';
   if (advancedOptions.value.availableOnly === false) {
@@ -2140,7 +2214,7 @@ useHead({
   text-align: center;
 }
 
-/* Row 1: Destination */
+/* Row 1: Destination + Distance du centre */
 .form-row-grid {
   display: flex;
   gap: 12px;
@@ -2149,7 +2223,21 @@ useHead({
 }
 .col-destination {
   flex: 1;
+  min-width: 0;
   width: 100%;
+}
+.col-distance {
+  flex: 0 0 215px;
+}
+@media (max-width: 640px) {
+  .row-destination {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .col-distance {
+    flex: 1 1 auto;
+    width: 100%;
+  }
 }
 
 /* Main search refundable option */

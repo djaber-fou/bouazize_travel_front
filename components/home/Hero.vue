@@ -323,7 +323,7 @@
                                         <span class="text-[11px] font-extrabold uppercase tracking-wider text-primary">
                                             Chambre {{ rIdx + 1 }}
                                         </span>
-                                        <!-- Double / Twin selector when 2 adults -->
+                                        <!-- Double / Twin / Tous selector when 2 adults -->
                                         <div v-if="rm.adults === 2" class="inline-flex rounded border border-slate-300 dark:border-slate-700 overflow-hidden text-[10px] font-bold">
                                             <button
                                                 type="button"
@@ -337,6 +337,13 @@
                                                 :class="rm.type === 'twn' ? 'bg-primary text-[#0C1C39]' : 'bg-white dark:bg-slate-800 text-slate-500'"
                                                 @click="rm.type = 'twn'"
                                             >Twin</button>
+                                            <button
+                                                type="button"
+                                                class="px-2 py-0.5 cursor-pointer transition-colors"
+                                                :class="rm.type === 'any' ? 'bg-primary text-[#0C1C39]' : 'bg-white dark:bg-slate-800 text-slate-500'"
+                                                title="Double ou Twin"
+                                                @click="rm.type = 'any'"
+                                            >Tous</button>
                                         </div>
                                         <span v-else class="text-[10px] font-semibold text-slate-400">
                                             {{ rm.adults === 1 ? 'Simple' : (rm.adults === 3 ? 'Triple' : 'Quadruple+') }}
@@ -407,8 +414,22 @@
                                 </div>
                             </div>
 
-                            <!-- Pro Search Filters (Refundable & Immediate Confirmation toggles like Booking.com switches) -->
+                            <!-- Pro Search Filters (Distance, Refundable & Immediate Confirmation) -->
                             <div class="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                                <div class="flex items-center justify-between gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
+                                    <span>Distance max du centre</span>
+                                    <select
+                                        v-model="maxDistanceKm"
+                                        class="text-[11px] font-bold bg-slate-50 dark:bg-[#071124] border border-slate-200 dark:border-slate-700 rounded px-2 py-1 text-slate-900 dark:text-white focus:outline-none cursor-pointer"
+                                    >
+                                        <option value="">Toutes distances</option>
+                                        <option value="1">≤ 1 km</option>
+                                        <option value="2">≤ 2 km</option>
+                                        <option value="5">≤ 5 km</option>
+                                        <option value="10">≤ 10 km</option>
+                                        <option value="20">≤ 20 km</option>
+                                    </select>
+                                </div>
                                 <label class="flex items-center justify-between text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
                                     <span>Annulation gratuite uniquement</span>
                                     <input type="checkbox" v-model="refundableOnly" class="w-4 h-4 accent-amber-500 rounded cursor-pointer" />
@@ -446,7 +467,7 @@
                 </div>
             </div>
 
-            <!-- Compact Quick Destinations Strip Below Bar -->
+            <!-- Compact Quick Destinations + Distance Strip Below Bar -->
             <div class="mt-2 flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
                 <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
                     <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap mr-1">Top Destinations :</span>
@@ -462,6 +483,24 @@
                     >
                         {{ chip.name }}
                     </button>
+                </div>
+
+                <!-- Compact Distance du centre Selector -->
+                <div class="flex items-center gap-1.5 py-0.5 shrink-0">
+                    <UIcon name="i-heroicons-map-pin" class="w-3.5 h-3.5 text-primary shrink-0" />
+                    <label for="hero-max-distance" class="text-[11px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">Distance du centre :</label>
+                    <select
+                        id="hero-max-distance"
+                        v-model="maxDistanceKm"
+                        class="px-2 py-0.5 rounded text-[11px] font-bold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-primary cursor-pointer"
+                    >
+                        <option value="">Toutes</option>
+                        <option value="1">≤ 1 km</option>
+                        <option value="2">≤ 2 km</option>
+                        <option value="5">≤ 5 km</option>
+                        <option value="10">≤ 10 km</option>
+                        <option value="20">≤ 20 km</option>
+                    </select>
                 </div>
             </div>
         </div>
@@ -528,6 +567,7 @@ const checkOut = ref(defaultOut)
 const showGuestsPopover = ref(false)
 const refundableOnly = ref(false)
 const immediateOnly = ref(false)
+const maxDistanceKm = ref('')
 
 // Multi-room configuration matching the dedicated hotel portal (up to 5 rooms, max 9 total pax)
 const roomsConfig = ref([
@@ -562,7 +602,7 @@ function changeRoomAdults(rIdx, delta) {
     if (delta > 0 && totalPaxCount.value >= 9) return
     rm.adults = next
     if (next === 1) rm.type = 'sgl'
-    else if (next === 2 && rm.type !== 'twn') rm.type = 'dbl'
+    else if (next === 2 && rm.type !== 'twn' && rm.type !== 'any') rm.type = 'dbl'
     else if (next === 3) rm.type = 'trp'
     else if (next >= 4) rm.type = 'qud'
     if (next < 2 || next > 3) rm.berceau = false
@@ -727,7 +767,7 @@ function triggerHotelSearch() {
             adults: ad,
             children: ch,
             children_ages: ages,
-            type: ad === 2 && r.type === 'twn' ? 'twn' : (ad === 1 ? 'sgl' : (ad === 3 ? 'trp' : (ad >= 4 ? 'qud' : 'dbl'))),
+            type: ad === 2 && (r.type === 'twn' || r.type === 'any') ? r.type : (ad === 1 ? 'sgl' : (ad === 3 ? 'trp' : (ad >= 4 ? 'qud' : 'dbl'))),
             berceau: Boolean(r.berceau && ad >= 2 && ad <= 3),
         }
     })
@@ -765,6 +805,8 @@ function triggerHotelSearch() {
         rooms: normalizedRooms.length,
         avail_only: '1',
         rooms_config: JSON.stringify(normalizedRooms),
+        ...(normalizedRooms[0]?.type && normalizedRooms[0].type !== 'dbl' ? { room_type: normalizedRooms[0].type } : {}),
+        ...(maxDistanceKm.value !== '' && Number(maxDistanceKm.value) > 0 ? { f_max_dist: String(maxDistanceKm.value) } : {}),
         ...(safeAges.length ? { children_ages: safeAges.join(',') } : {}),
         ...(refundableOnly.value ? { refundable_only: '1' } : {}),
         ...(immediateOnly.value ? { avail_only: '1' } : {}),

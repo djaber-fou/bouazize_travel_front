@@ -227,6 +227,7 @@ export const useHotelStore = defineStore('hotel', {
         this.searchForm.adults || 2,
         this.searchForm.children || 0,
         this.searchForm.rooms || 1,
+        this.searchForm.room_type || 'dbl',
         (this.searchForm.children_ages || []).join(','),
         JSON.stringify(this.searchForm.rooms_config || []),
         this.searchForm.avail_only === false ? '0' : '1',
@@ -506,6 +507,48 @@ export const useHotelStore = defineStore('hotel', {
         if (idx !== -1) this.myOrders[idx].status = 'cancelled';
         return data?.data ?? null;
       } catch { return null; }
+    },
+
+    /**
+     * Synchronize live hotel details (cheapest verified rate, coordinates, distance, classification)
+     * back into allHotels & searchResults so returning to the results list reflects fresh live pricing.
+     */
+    syncHotelLivePrice(hotelCode, details) {
+      if (!hotelCode || !details) return;
+      const targetId = String(hotelCode);
+      const patch = {};
+      if (Number(details.lowest_price_dzd || 0) > 0) {
+        patch.lowest_price_dzd = Number(details.lowest_price_dzd);
+        patch.final_price_dzd = Number(details.lowest_price_dzd);
+      }
+      if (details.net_price_dzd != null && Number(details.net_price_dzd) > 0) {
+        patch.net_price_dzd = Number(details.net_price_dzd);
+      }
+      if (details.stars !== undefined && details.stars !== null) {
+        patch.stars = Number(details.stars);
+        patch.hotel_category = Number(details.stars);
+      }
+      if (details.classification) patch.classification = details.classification;
+      if (details.classification_label) patch.classification_label = details.classification_label;
+      if (details.location_code) patch.location_code = details.location_code;
+      if (details.location_name) patch.location_name = details.location_name;
+      if (details.distance_to_center_km !== undefined && details.distance_to_center_km !== null) {
+        patch.distance_to_center_km = Number(details.distance_to_center_km);
+      }
+      if (details.distance_label) patch.distance_label = details.distance_label;
+      if (details.latitude != null) patch.latitude = Number(details.latitude);
+      if (details.longitude != null) patch.longitude = Number(details.longitude);
+      if (Object.keys(patch).length === 0) return;
+
+      const applyPatch = (arr) => {
+        if (!Array.isArray(arr)) return;
+        const idx = arr.findIndex((h) => String(h.hotel_code || h.hotel_id) === targetId);
+        if (idx !== -1) {
+          arr[idx] = { ...arr[idx], ...patch };
+        }
+      };
+      applyPatch(this.allHotels);
+      applyPatch(this.searchResults.hotels);
     },
 
     resetSearch() {

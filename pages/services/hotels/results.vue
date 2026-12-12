@@ -93,6 +93,7 @@
               <select id="sort-results-select" v-model="hotelStore.sortBy" class="sort-dropdown">
                 <option value="price_asc">Prix croissant</option>
                 <option value="price_desc">Prix décroissant</option>
+                <option value="distance_asc">Plus proche du centre</option>
                 <option value="special_first">Offres spéciales en premier</option>
                 <option value="stars_desc">Meilleures étoiles</option>
                 <option value="name_asc">Nom A - Z</option>
@@ -348,6 +349,54 @@
               </select>
             </div>
 
+            <div v-if="(hotelStore.filterCounts.distance?.withCoords || 0) > 0 || hotelStore.filters.maxDistanceKm" class="filter-box">
+              <div class="filter-head flex items-center justify-between">
+                <span>{{ isSaudiDestination ? 'Distance du Haram' : 'Distance du centre-ville' }}</span>
+                <span class="text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                  {{ hotelStore.filters.maxDistanceKm ? `≤ ${hotelStore.filters.maxDistanceKm} km` : 'Toutes' }}
+                </span>
+              </div>
+              <div class="distance-chips-grid">
+                <button
+                  id="filter-dist-all"
+                  type="button"
+                  class="distance-chip-btn"
+                  :class="{ active: !hotelStore.filters.maxDistanceKm }"
+                  @click="setDistanceFilter(null)"
+                >
+                  Toutes
+                </button>
+                <button
+                  v-for="kmVal in [1, 2, 5, 10]"
+                  :key="'dist-' + kmVal"
+                  :id="`filter-dist-${kmVal}`"
+                  type="button"
+                  class="distance-chip-btn"
+                  :class="{ active: Number(hotelStore.filters.maxDistanceKm) === kmVal }"
+                  @click="setDistanceFilter(kmVal)"
+                >
+                  ≤ {{ kmVal }} km
+                  <span class="dist-chip-cnt">({{ hotelStore.filterCounts.distance?.[kmVal] || 0 }})</span>
+                </button>
+              </div>
+              <div class="distance-slider-wrap">
+                <input
+                  id="filter-dist-slider"
+                  type="range"
+                  min="0.5"
+                  :max="distanceSliderMax"
+                  step="0.5"
+                  :value="hotelStore.filters.maxDistanceKm || distanceSliderMax"
+                  class="w-full accent-amber-600 cursor-pointer"
+                  @input="hotelStore.filters.maxDistanceKm = Number($event.target.value)"
+                />
+                <div class="distance-slider-labels">
+                  <span>0,5 km</span>
+                  <span>{{ distanceSliderMax }} km</span>
+                </div>
+              </div>
+            </div>
+
             <div class="filter-box">
               <div class="filter-head flex items-center justify-between">
                 <span>Disponibilité</span>
@@ -542,6 +591,51 @@
                       </select>
                     </div>
 
+                    <div v-if="(hotelStore.filterCounts.distance?.withCoords || 0) > 0 || hotelStore.filters.maxDistanceKm" class="filter-box">
+                      <div class="filter-head flex items-center justify-between">
+                        <span>{{ isSaudiDestination ? 'Distance du Haram' : 'Distance du centre-ville' }}</span>
+                        <span class="text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                          {{ hotelStore.filters.maxDistanceKm ? `≤ ${hotelStore.filters.maxDistanceKm} km` : 'Toutes' }}
+                        </span>
+                      </div>
+                      <div class="distance-chips-grid">
+                        <button
+                          type="button"
+                          class="distance-chip-btn"
+                          :class="{ active: !hotelStore.filters.maxDistanceKm }"
+                          @click="setDistanceFilter(null)"
+                        >
+                          Toutes
+                        </button>
+                        <button
+                          v-for="kmVal in [1, 2, 5, 10]"
+                          :key="'drawer-dist-' + kmVal"
+                          type="button"
+                          class="distance-chip-btn"
+                          :class="{ active: Number(hotelStore.filters.maxDistanceKm) === kmVal }"
+                          @click="setDistanceFilter(kmVal)"
+                        >
+                          ≤ {{ kmVal }} km
+                          <span class="dist-chip-cnt">({{ hotelStore.filterCounts.distance?.[kmVal] || 0 }})</span>
+                        </button>
+                      </div>
+                      <div class="distance-slider-wrap">
+                        <input
+                          type="range"
+                          min="0.5"
+                          :max="distanceSliderMax"
+                          step="0.5"
+                          :value="hotelStore.filters.maxDistanceKm || distanceSliderMax"
+                          class="w-full accent-amber-600 cursor-pointer"
+                          @input="hotelStore.filters.maxDistanceKm = Number($event.target.value)"
+                        />
+                        <div class="distance-slider-labels">
+                          <span>0,5 km</span>
+                          <span>{{ distanceSliderMax }} km</span>
+                        </div>
+                      </div>
+                    </div>
+
                     <div class="filter-box">
                       <div class="filter-head flex items-center justify-between">
                         <span>Disponibilité</span>
@@ -635,6 +729,17 @@
                 <span>Annulation gratuite</span>
                 <span class="pill-count">{{ hotelStore.filterCounts.refundable || 0 }}</span>
               </button>
+              <button
+                v-if="(hotelStore.filterCounts.distance?.withCoords || 0) > 0"
+                id="quick-pill-center-distance"
+                type="button"
+                class="quick-promo-pill pill-distance"
+                :class="{ active: Number(hotelStore.filters.maxDistanceKm) === (isSaudiDestination ? 1 : 2) }"
+                @click="toggleQuickCenterDistance"
+              >
+                <span>{{ isSaudiDestination ? 'Proche du Haram (≤ 1 km)' : 'Proche du centre (≤ 2 km)' }}</span>
+                <span class="pill-count">{{ hotelStore.filterCounts.distance?.[isSaudiDestination ? 1 : 2] || 0 }}</span>
+              </button>
             </div>
 
             <!-- Hotels Cards Grid -->
@@ -660,7 +765,7 @@
                     <svg v-for="s in hotel.stars" :key="s" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="card-star-svg"><path fill-rule="evenodd" d="M10.868 2.884c-.321-.772-1.415-.772-1.736 0l-1.83 4.401-4.753.381c-.833.067-1.171 1.107-.536 1.651l3.62 3.102-1.106 4.637c-.194.813.691 1.456 1.405 1.02L10 15.591l4.069 2.485c.713.436 1.598-.207 1.404-1.02l-1.106-4.637 3.62-3.102c.635-.544.297-1.584-.536-1.65l-4.752-.382-1.831-4.401z" clip-rule="evenodd" /></svg>
                   </div>
                   <div v-else class="unrated-stars-badge">
-                    Résidence / Appart.
+                    {{ hotel.classification_label || 'Résidence / Appart.' }}
                   </div>
                   <!-- Special Offer Discount Ribbon -->
                   <span v-if="hotelHasSpecialOffer(hotel)" class="special-offer-ribbon">
@@ -684,7 +789,9 @@
                       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="card-pin">
                         <path fill-rule="evenodd" d="M9.69 18.933l.003.001C9.89 19.02 10 19 10 19s.11.02.308-.066l.002-.001.006-.003.018-.008a5.741 5.741 0 00.281-.14c.186-.096.446-.24.757-.433.62-.384 1.445-.966 2.274-1.765C15.302 14.988 17 12.493 17 9A7 7 0 103 9c0 3.492 1.698 5.988 3.355 7.584a13.731 13.731 0 002.273 1.765 11.842 11.842 0 00.976.544l.062.029.018.008.006.003zM10 11.25a2.25 2.25 0 100-4.5 2.25 2.25 0 000 4.5z" clip-rule="evenodd"/>
                       </svg>
-                      {{ hotel.hotel_city }}<span v-if="hotel.location_name"> · {{ hotel.location_name }}</span>
+                      <span>
+                        {{ hotel.hotel_city }}<span v-if="hotel.location_name"> · {{ hotel.location_name }}</span><span v-if="hotel.distance_label" class="card-distance-text"> · {{ hotel.distance_label }}</span>
+                      </span>
                     </p>
                   </div>
 
@@ -733,9 +840,10 @@
                       v-if="hotelHasRemarksOrSpecial(hotel)"
                       type="button"
                       class="remarks-trigger-btn"
+                      :class="{ 'is-special': hotelHasSpecialOffer(hotel) }"
                       @click.stop="openRemarksModal(hotel)"
                     >
-                      Offres spéciales &amp; Remarques
+                      {{ hotelHasSpecialOffer(hotel) ? '★ Offre spéciale & Remarques' : 'Conditions & Remarques' }}
                     </button>
                   </div>
 
@@ -798,6 +906,10 @@
                       <p v-else class="remarks-empty-note">
                         Tarif promotionnel préférentiel appliqué directement sur le prix affiché.
                       </p>
+                    </div>
+                    <div v-if="remarksModalHotel.agreements?.[0]?.city_tax_summary" class="remarks-section remarks-section-tax">
+                      <div class="remarks-section-title">Taxes locales (à régler sur place)</div>
+                      <p class="remarks-empty-note">{{ remarksModalHotel.agreements[0].city_tax_summary }}</p>
                     </div>
                     <div v-if="remarksModalHotel.remarks?.length" class="remarks-section">
                       <div class="remarks-section-title">Informations &amp; Remarques de l'établissement</div>
@@ -976,8 +1088,27 @@ function closeRemarksModal() {
 function hotelHasRemarksOrSpecial(hotel) {
   if (!hotel) return false;
   return hotelHasSpecialOffer(hotel)
+    || Boolean(hotel.agreements?.[0]?.city_tax_summary)
     || (Array.isArray(hotel.promo_remarks) && hotel.promo_remarks.length > 0)
     || (Array.isArray(hotel.remarks) && hotel.remarks.length > 0);
+}
+
+const distanceSliderMax = computed(() => {
+  const maxFound = Number(hotelStore.filterCounts?.distance?.maxKm || 0);
+  return Math.min(35, Math.max(10, Math.ceil(maxFound || 20)));
+});
+
+function setDistanceFilter(kmVal) {
+  if (kmVal === null || Number(hotelStore.filters.maxDistanceKm) === Number(kmVal)) {
+    hotelStore.filters.maxDistanceKm = null;
+  } else {
+    hotelStore.filters.maxDistanceKm = Number(kmVal);
+  }
+}
+
+function toggleQuickCenterDistance() {
+  const target = isSaudiDestination.value ? 1 : 2;
+  setDistanceFilter(Number(hotelStore.filters.maxDistanceKm) === target ? null : target);
 }
 
 function toggleQuickRefundable() {
@@ -1024,6 +1155,7 @@ const activeFiltersCount = computed(() => {
   if (hotelStore.filters?.maxPrice && Number(hotelStore.filters.maxPrice) > 0) count++;
   if (hotelStore.filters?.mealBasis) count++;
   if (hotelStore.filters?.locationCode) count++;
+  if (hotelStore.filters?.maxDistanceKm && Number(hotelStore.filters.maxDistanceKm) > 0) count++;
   if (hotelStore.filters?.viewType) count++;
   if (hotelStore.filters?.availabilityType && hotelStore.filters.availabilityType !== 'all') count++;
   if (hotelStore.filters?.specialOffersOnly) count++;
@@ -1137,7 +1269,7 @@ function resolveRouteRoomsConfig(q) {
           adults: Math.max(1, Number(r.adults) || 2),
           children: Math.max(0, Number(r.children) || 0),
           children_ages: Array.isArray(r.children_ages) ? r.children_ages.map(Number) : (Array.isArray(r.childrenAges) ? r.childrenAges.map(Number) : []),
-          type: r.type === 'twn' ? 'twn' : 'dbl',
+          type: (r.type === 'twn' || r.type === 'any') ? r.type : 'dbl',
           berceau: Boolean(r.berceau || r.has_cot),
         }));
       }
@@ -1157,7 +1289,7 @@ function resolveRouteRoomsConfig(q) {
             adults: Math.max(1, Number(r.adults) || 2),
             children: Math.max(0, Number(r.children) || 0),
             children_ages: Array.isArray(r.children_ages) ? r.children_ages.map(Number) : (Array.isArray(r.childrenAges) ? r.childrenAges.map(Number) : []),
-            type: r.type === 'twn' ? 'twn' : 'dbl',
+            type: (r.type === 'twn' || r.type === 'any') ? r.type : 'dbl',
             berceau: Boolean(r.berceau || r.has_cot),
           }));
         }
@@ -1257,6 +1389,7 @@ async function executeSearch(isAutoRetry = false) {
   const resolvedRc = resolveRouteRoomsConfig(q);
   hotelStore.searchForm.rooms_config = resolvedRc;
   hotelStore.searchForm.rooms = resolvedRc.length;
+  hotelStore.searchForm.room_type = q.room_type ? String(q.room_type) : (resolvedRc[0]?.type || 'dbl');
   hotelStore.searchForm.adults = resolvedRc.reduce((s, r) => s + (Number(r.adults) || 1), 0);
   hotelStore.searchForm.children = resolvedRc.reduce((s, r) => s + (Number(r.children) || 0), 0);
   hotelStore.searchForm.children_ages = resolvedRc.flatMap(r => r.children_ages || []);
@@ -1378,6 +1511,7 @@ watch(
     JSON.stringify(hotelStore.filters.selectedStars || []),
     hotelStore.filters.mealBasis,
     hotelStore.filters.locationCode,
+    hotelStore.filters.maxDistanceKm,
     hotelStore.filters.viewType,
     hotelStore.filters.availabilityType,
     hotelStore.filters.cancellationPolicy,
@@ -1486,7 +1620,9 @@ function openHotelDetails(hotel) {
     : (route.query.children_ages || '');
   const rcParam = encodeURIComponent(JSON.stringify(hotelStore.searchForm.rooms_config || []));
   const nat = encodeURIComponent(hotelStore.searchForm.nationality || route.query.nationality || 'DZ');
-  navigateTo(`/services/hotels/${hotel.hotel_code}?session=${sessId}&room=${encodeURIComponent(rCode)}&check_in=${cIn}&check_out=${cOut}&adults=${ad}&children=${ch}&children_ages=${encodeURIComponent(chAges)}&rooms=${rm}&rooms_config=${rcParam}&nationality=${nat}`);
+  const destCodeParam = encodeURIComponent(currentDestCode.value || hotel.hotel_city || '');
+  const rtParam = encodeURIComponent(hotelStore.searchForm.room_type || route.query.room_type || 'dbl');
+  navigateTo(`/services/hotels/${hotel.hotel_code}?session=${sessId}&room=${encodeURIComponent(rCode)}&destination_code=${destCodeParam}&room_type=${rtParam}&check_in=${cIn}&check_out=${cOut}&adults=${ad}&children=${ch}&children_ages=${encodeURIComponent(chAges)}&rooms=${rm}&rooms_config=${rcParam}&nationality=${nat}`);
 }
 
 function onImageError(event, stars) {
@@ -3157,6 +3293,60 @@ useHead({
   color: #ffffff;
   border-color: #047857;
 }
+.quick-promo-pill.pill-distance.active {
+  background: linear-gradient(135deg, #0C1C39 0%, #1e3a8a 100%);
+  color: #ffffff;
+  border-color: #1e3a8a;
+}
+.distance-chips-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.distance-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--portal-input-bg);
+  color: var(--portal-title-color);
+  border: 1px solid var(--portal-input-border);
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.distance-chip-btn:hover {
+  border-color: var(--portal-gold);
+}
+.distance-chip-btn.active {
+  background: var(--portal-gold);
+  color: #0C1C39;
+  border-color: var(--portal-gold);
+}
+.dist-chip-cnt {
+  font-size: 10px;
+  opacity: 0.78;
+}
+.distance-slider-wrap {
+  margin-top: 10px;
+}
+.distance-slider-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  font-weight: 600;
+  opacity: 0.7;
+  margin-top: 2px;
+}
+.card-distance-text {
+  font-weight: 700;
+  color: #b45309;
+}
+.hotel-portal.dark-theme .card-distance-text,
+:global(html.dark) .card-distance-text {
+  color: #E1AF5A;
+}
 .pill-dot {
   font-size: 12px;
   line-height: 1;
@@ -3262,21 +3452,42 @@ useHead({
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.3px;
-  background: rgba(225, 29, 72, 0.1);
-  color: #be123c;
-  border: 1px solid rgba(225, 29, 72, 0.35);
+  background: rgba(100, 116, 139, 0.1);
+  color: #334155;
+  border: 1px solid rgba(148, 163, 184, 0.45);
   cursor: pointer;
   transition: all 0.2s ease;
 }
 .hotel-portal.dark-theme .remarks-trigger-btn,
 :global(html.dark) .remarks-trigger-btn {
-  color: #fda4af;
-  background: rgba(225, 29, 72, 0.18);
-  border-color: rgba(253, 164, 175, 0.35);
+  color: #cbd5e1;
+  background: rgba(148, 163, 184, 0.12);
+  border-color: rgba(148, 163, 184, 0.3);
 }
 .remarks-trigger-btn:hover {
-  background: #be123c;
+  background: #0C1C39;
   color: #ffffff;
+  border-color: #0C1C39;
+}
+.remarks-trigger-btn.is-special {
+  background: rgba(217, 119, 6, 0.12);
+  color: #b45309;
+  border-color: rgba(217, 119, 6, 0.4);
+}
+.hotel-portal.dark-theme .remarks-trigger-btn.is-special,
+:global(html.dark) .remarks-trigger-btn.is-special {
+  color: #fbbf24;
+  background: rgba(217, 119, 6, 0.18);
+  border-color: rgba(251, 191, 36, 0.35);
+}
+.remarks-trigger-btn.is-special:hover {
+  background: #d97706;
+  color: #ffffff;
+  border-color: #d97706;
+}
+.remarks-section-tax {
+  border-color: rgba(217, 119, 6, 0.35);
+  background: rgba(217, 119, 6, 0.06);
 }
 
 .price-old-row {
