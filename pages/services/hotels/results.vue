@@ -1688,13 +1688,13 @@ function formatDate(iso) {
 function roomBasisName(code) {
   const c = String(code || '').trim().toUpperCase();
   const map = {
-    RO: 'Chambre seule', S: 'Self Catering (Kitchenette)', DYU: 'Day Use',
+    RO: 'Chambre seule', S: 'Hébergement seul (Kitchenette)', DYU: 'Séjour en journée',
     RB: 'Petit-déjeuner inclus', BB: 'Petit-déjeuner inclus', BKCO: 'Petit-déjeuner ECO', AMB: 'Petit-déjeuner américain', ALG: 'Petit-déjeuner Deluxe', BKVP: 'Petit-déjeuner VIP', PB: 'Hébergement et Brunch', SON: 'Sahour inclus',
     RD: 'Demi-Pension', HB: 'Demi-Pension', D: 'Petit-déjeuner et dîner inclus', RL: 'Hébergement et Déjeuner', GC: 'Hébergement et Déjeuner',
     HBD: 'Demi-pension - Dîner inclus', HBLD: 'Demi-pension - Déjeuner ou dîner', HBLDS: 'Demi-pension (menu fixe)', HBLSM: 'Demi-pension déjeuner (menu fixe)',
-    HBH: 'Demi-Pension Hôtel', HBS: 'Demi-Pension Standard', HBPR: 'Demi-Pension Premium', HBP: 'Demi-Pension Plus', HBB: 'Demi-Pension (Boissons incluses)', HBSP: 'Demi-Pension & SPA', HC: 'Demi-Pension ECO', HV: 'Demi-Pension VIP', HFF: 'Demi-Pension Déjeuner', GGG: 'Demi-Pension Dîner', BEN: 'Demi-Pension Deluxe Dîner', BBG: 'Demi-Pension Deluxe Déjeuner', LLL: 'Demi-Pension Déjeuner', TTTT: 'Demi-Pension Dîner', ABC: 'Demi-Pension Dine Around', MZS: 'Demi-Pension + Soft AI', LD: 'Déjeuner et Dîner', LDSD: 'Déjeuner ou Dîner', IFT: 'Iftar inclus', SAH: 'Sahour et Iftar',
+    HBH: 'Demi-Pension Hôtel', HBS: 'Demi-Pension Standard', HBPR: 'Demi-Pension Premium', HBP: 'Demi-Pension Plus', HBB: 'Demi-Pension (Boissons incluses)', HBSP: 'Demi-Pension & SPA', HC: 'Demi-Pension ECO', HV: 'Demi-Pension VIP', HFF: 'Demi-Pension Déjeuner', GGG: 'Demi-Pension Dîner', BEN: 'Demi-Pension Deluxe Dîner', BBG: 'Demi-Pension Deluxe Déjeuner', LLL: 'Demi-Pension Déjeuner', TTTT: 'Demi-Pension Dîner', ABC: 'Demi-Pension (Dine Around)', MZS: 'Demi-Pension + Tout compris Soft', LD: 'Déjeuner et Dîner', LDSD: 'Déjeuner ou Dîner', IFT: 'Iftar inclus', SAH: 'Sahour et Iftar',
     FB: 'Pension Complète', RRR: 'Pension Complète Standard', FBB: 'Pension Complète (Boissons)', FBH: 'Pension Complète Hôtel', FBS: 'Pension Complète Standard', FBPR: 'Pension Complète Premium', FBP: 'Pension Complète Plus', NDR: 'Pension Complète Deluxe', DD: 'Pension Complète',
-    AI: 'Tout Compris', ALL: 'Tout Compris', SAI: 'Soft All Inclusive', AIS: 'Tout Compris Soft (Sans Alcool)', UAI: 'Ultra All Inclusive', UAIS: 'Ultra All Inclusive Soft', AIPL: 'All Inclusive Plus', GAI: 'Gourmet All Inclusive', UAL: 'Ultra Luxury All Inclusive', PLLL: 'Platinum All Inclusive', SAIV: 'Select All Inclusive', DALL: 'Dine Around All Inclusive', GA: 'Golden All-Inclusive', PA: 'Premium All Inclusive', CG: 'All Inclusive Premium', XL: 'All Inclusive XXL', GB: 'Hard All Inclusive', IP: 'Infinity Plan',
+    AI: 'Tout compris', ALL: 'Tout compris', SAI: 'Tout compris Soft', AIS: 'Tout compris Soft (Sans alcool)', UAI: 'Tout compris Ultra', UAIS: 'Tout compris Ultra Soft', AIPL: 'Tout compris Plus', GAI: 'Tout compris Gourmet', UAL: 'Tout compris Ultra Luxe', PLLL: 'Tout compris Platinum', SAIV: 'Tout compris Select', DALL: 'Tout compris (Dine Around)', GA: 'Tout compris Gold', PA: 'Tout compris Premium', CG: 'Tout compris Premium', XL: 'Tout compris XXL', GB: 'Tout compris Intégral', IP: 'Formule Infinity',
   };
   return map[c] || code || 'Standard';
 }
@@ -1720,14 +1720,14 @@ function mealBasisName(code) {
     '5': 'Intercontinental',
     '7': 'Européen',
     '8': 'Espagnol',
-    F: 'Box petit-déjeuner',
-    K: 'Grab & Go',
+    F: 'Coffret petit-déjeuner',
+    K: 'À emporter',
     AA: 'Petit-déjeuner express',
     AD: 'Servi à table',
     L: 'À la carte',
     Y: 'Brunch',
     V: 'Tout compris',
-    X: 'Sans PDJ',
+    X: 'Sans petit-déjeuner',
   };
   return map[c] || c || '';
 }

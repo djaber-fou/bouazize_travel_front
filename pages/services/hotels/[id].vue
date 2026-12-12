@@ -301,7 +301,7 @@
                     <select id="offers-avail-select" v-model="availabilityFilter" class="offers-custom-select">
                       <option value="all">Toutes les offres</option>
                       <option value="immediate">Confirmation immédiate</option>
-                      <option value="on_request">Sur demande (On Request)</option>
+                      <option value="on_request">Sur demande</option>
                     </select>
                   </div>
 
@@ -2380,13 +2380,13 @@ function formatDate(iso) {
 function roomBasisLabel(code) {
   const c = String(code || '').trim().toUpperCase();
   const map = {
-    RO: 'Chambre seule', S: 'Self Catering (Kitchenette)', DYU: 'Day Use',
+    RO: 'Chambre seule', S: 'Hébergement seul (Kitchenette)', DYU: 'Séjour en journée',
     RB: 'Hébergement et Petit-déjeuner', BB: 'Hébergement et Petit-déjeuner', BKCO: 'Petit-déjeuner ECO', AMB: 'Petit-déjeuner buffet américain', ALG: 'Petit-déjeuner Deluxe', BKVP: 'Petit-déjeuner VIP', PB: 'Hébergement et Brunch', SON: 'Sahour inclus',
     RD: 'Demi-Pension', HB: 'Demi-Pension', D: 'Petit-déjeuner et dîner inclus', RL: 'Hébergement et Déjeuner', GC: 'Hébergement et Déjeuner',
     HBD: 'Demi-pension - Dîner inclus', HBLD: 'Demi-pension - Déjeuner ou dîner', HBLDS: 'Demi-pension - Déjeuner ou dîner (menu fixe)', HBLSM: 'Demi-pension - Déjeuner inclus (menu fixe)',
-    HBH: 'Demi-Pension - Formule Hôtel', HBS: 'Demi-Pension - Formule Standard', HBPR: 'Demi-Pension - Formule Premium', HBP: 'Demi-Pension - Formule Plus', HBB: 'Demi-Pension (Boissons incluses)', HBSP: 'Demi-Pension & SPA', HC: 'Demi-Pension ECO', HV: 'Demi-Pension VIP', HFF: 'Demi-Pension Standard (Déjeuner)', GGG: 'Demi-Pension Standard (Dîner)', BEN: 'Demi-Pension Deluxe (Dîner)', BBG: 'Demi-Pension Deluxe (Déjeuner)', LLL: 'Demi-Pension - Déjeuner (Sans boissons)', TTTT: 'Demi-Pension - Dîner (Sans boissons)', ABC: 'Demi-Pension Dine Around', MZS: 'Demi-Pension + Soft All Inclusive', LD: 'Déjeuner et Dîner', LDSD: 'Déjeuner ou Dîner (Boisson soft)', IFT: 'Iftar inclus', SAH: 'Sahour et Iftar', STD: 'Dîner standard', DXD: 'Dîner de luxe', DNN: 'Dîner inclus', LNC: 'Déjeuner inclus', SLC: 'Déjeuner standard', DLL: 'Déjeuner de luxe',
+    HBH: 'Demi-Pension - Formule Hôtel', HBS: 'Demi-Pension - Formule Standard', HBPR: 'Demi-Pension - Formule Premium', HBP: 'Demi-Pension - Formule Plus', HBB: 'Demi-Pension (Boissons incluses)', HBSP: 'Demi-Pension & SPA', HC: 'Demi-Pension ECO', HV: 'Demi-Pension VIP', HFF: 'Demi-Pension Standard (Déjeuner)', GGG: 'Demi-Pension Standard (Dîner)', BEN: 'Demi-Pension Deluxe (Dîner)', BBG: 'Demi-Pension Deluxe (Déjeuner)', LLL: 'Demi-Pension - Déjeuner (Sans boissons)', TTTT: 'Demi-Pension - Dîner (Sans boissons)', ABC: 'Demi-Pension (Dine Around)', MZS: 'Demi-Pension + Tout compris Soft', LD: 'Déjeuner et Dîner', LDSD: 'Déjeuner ou Dîner (Boisson soft)', IFT: 'Iftar inclus', SAH: 'Sahour et Iftar', STD: 'Dîner standard', DXD: 'Dîner de luxe', DNN: 'Dîner inclus', LNC: 'Déjeuner inclus', SLC: 'Déjeuner standard', DLL: 'Déjeuner de luxe',
     FB: 'Pension Complète', RRR: 'Pension Complète Standard', FBB: 'Pension Complète (Boissons incluses)', FBH: 'Pension Complète - Formule Hôtel', FBS: 'Pension Complète - Formule Standard', FBPR: 'Pension Complète - Formule Premium', FBP: 'Pension Complète - Formule Plus', NDR: 'Pension Complète Deluxe', DD: 'Pension Complète (Sans boissons)',
-    AI: 'Tout Compris', ALL: 'Tout Compris', SAI: 'Soft All Inclusive', AIS: 'Tout Compris Soft (Sans Alcool)', UAI: 'Ultra All Inclusive', UAIS: 'Ultra All Inclusive Soft', AIPL: 'All Inclusive Plus', GAI: 'Gourmet All Inclusive', UAL: 'Ultra Luxury All Inclusive', PLLL: 'Platinum All Inclusive', SAIV: 'Select All Inclusive', DALL: 'Dine Around All Inclusive', GA: 'Golden All-Inclusive', PA: 'Premium All Inclusive', CG: 'All Inclusive Premium', XL: 'All Inclusive XXL', GB: 'Hard All Inclusive', IP: 'Infinity Plan',
+    AI: 'Tout compris', ALL: 'Tout compris', SAI: 'Tout compris Soft', AIS: 'Tout compris Soft (Sans alcool)', UAI: 'Tout compris Ultra', UAIS: 'Tout compris Ultra Soft', AIPL: 'Tout compris Plus', GAI: 'Tout compris Gourmet', UAL: 'Tout compris Ultra Luxe', PLLL: 'Tout compris Platinum', SAIV: 'Tout compris Select', DALL: 'Tout compris (Dine Around)', GA: 'Tout compris Gold', PA: 'Tout compris Premium', CG: 'Tout compris Premium', XL: 'Tout compris XXL', GB: 'Tout compris Intégral', IP: 'Formule Infinity',
   };
   return map[c] || code || 'Hébergement standard';
 }
@@ -2394,9 +2394,10 @@ function roomBasisLabel(code) {
 function mealBasisLabel(code) {
   const c = String(code || '').trim().toUpperCase();
   const map = {
-    H: 'Buffet chaud', C: 'Continental', B: 'Buffet froid', A: 'Américain', E: 'Anglais',
-    J: 'Buffet anglais', Q: 'Italien', F: 'À emporter (Box)', L: 'À la carte', X: 'Sans PDJ',
-    O: 'Service d\'étage continental', Z: 'Service d\'étage américain', D: 'Self Catering',
+    H: 'Buffet chaud', C: 'Continental', B: 'Buffet froid', U: 'Buffet', M: 'Buffet complet', CU: 'Buffet continental',
+    A: 'Américain', E: 'Anglais', J: 'Buffet anglais', Q: 'Italien', F: 'À emporter (Coffret)', K: 'À emporter',
+    L: 'À la carte', Y: 'Brunch', V: 'Tout compris', X: 'Sans petit-déjeuner',
+    O: 'Service d\'étage continental', Z: 'Service d\'étage américain', D: 'Cuisine autonome',
     G: 'Danois', P: 'Léger', T: 'Écossais', W: 'Gallois', I: 'Israélien', S: 'Scandinave', R: 'Irlandais',
   };
   return map[c] || code || '';
