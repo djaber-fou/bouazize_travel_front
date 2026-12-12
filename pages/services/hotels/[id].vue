@@ -105,7 +105,10 @@
                     </svg>
                     <span>{{ hotel.address || hotel.hotel_city }}</span>
                   </p>
-                  <div v-if="hotel.location_name || hotel.distance_label || hotel.distances?.airport_km || hotel.distances?.metro_km" class="hotel-distance-meta-row">
+                  <div v-if="hotel.zone_name || hotel.location_name || hotel.distance_label || hotel.distances?.airport_km || hotel.distances?.metro_km" class="hotel-distance-meta-row">
+                    <span v-if="hotel.zone_name" class="dist-meta-badge">
+                      {{ hotel.zone_name }}
+                    </span>
                     <span v-if="hotel.location_name" class="dist-meta-badge">
                       {{ hotel.location_name }}
                     </span>
@@ -1712,6 +1715,7 @@ onMounted(async () => {
         location_code: details.location_code || hotel.value?.location_code || null,
         location_name: details.location_name || hotel.value?.location_name || null,
         zone: details.zone || hotel.value?.zone || null,
+        zone_name: details.zone_name || hotel.value?.zone_name || null,
         latitude: details.latitude ?? hotel.value?.latitude ?? null,
         longitude: details.longitude ?? hotel.value?.longitude ?? null,
         distance_to_center_km: details.distance_to_center_km ?? hotel.value?.distance_to_center_km ?? null,

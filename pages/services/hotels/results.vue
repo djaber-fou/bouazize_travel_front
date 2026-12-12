@@ -349,37 +349,60 @@
               </select>
             </div>
 
-            <div v-if="(hotelStore.filterCounts.distance?.withCoords || 0) > 0 || hotelStore.filters.maxDistanceKm" class="filter-box">
-              <div class="filter-head flex items-center justify-between">
-                <span>{{ isSaudiDestination ? 'Distance du Haram' : 'Distance du centre-ville' }}</span>
-                <span class="text-[10px] font-bold text-amber-600 dark:text-amber-400">
-                  {{ hotelStore.filters.maxDistanceKm ? `≤ ${hotelStore.filters.maxDistanceKm} km` : 'Toutes' }}
+            <div v-if="(hotelStore.filterCounts.distance?.withCoords || 0) > 0 || hotelStore.filters.maxDistanceKm" class="filter-box distance-pro-box">
+              <div class="filter-head flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-1.5">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-3.5 h-3.5 text-amber-500 shrink-0">
+                    <path fill-rule="evenodd" d="M9.69 18.933l.003.001C9.89 19.02 10 19 10 19s.11.02.308-.066l.002-.001.006-.003.018-.008a5.741 5.741 0 00.281-.14c.186-.096.446-.24.757-.433.62-.384 1.445-.966 2.274-1.765C15.302 14.988 17 12.493 17 9A7 7 0 103 9c0 3.492 1.698 5.988 3.355 7.584a13.731 13.731 0 002.273 1.765 11.842 11.842 0 00.976.544l.062.029.018.008.006.003zM10 11.25a2.25 2.25 0 100-4.5 2.25 2.25 0 000 4.5z" clip-rule="evenodd"/>
+                  </svg>
+                  <span>{{ isSaudiDestination ? 'Distance du Haram' : 'Distance du centre' }}</span>
                 </span>
+                <button
+                  v-if="hotelStore.filters.maxDistanceKm"
+                  type="button"
+                  class="distance-clear-link"
+                  @click="setDistanceFilter(null)"
+                >
+                  ≤ {{ hotelStore.filters.maxDistanceKm }} km &times;
+                </button>
               </div>
-              <div class="distance-chips-grid">
+
+              <div class="distance-radio-list" role="radiogroup" :aria-label="isSaudiDestination ? 'Distance du Haram' : 'Distance du centre'">
                 <button
                   id="filter-dist-all"
                   type="button"
-                  class="distance-chip-btn"
+                  class="distance-radio-row"
                   :class="{ active: !hotelStore.filters.maxDistanceKm }"
                   @click="setDistanceFilter(null)"
                 >
-                  Toutes
+                  <span class="distance-radio-dot"></span>
+                  <span class="distance-radio-label">Toutes les distances</span>
+                  <span class="distance-radio-count">{{ hotelStore.filterCounts.total }}</span>
                 </button>
+
                 <button
-                  v-for="kmVal in [1, 2, 5, 10]"
-                  :key="'dist-' + kmVal"
-                  :id="`filter-dist-${kmVal}`"
+                  v-for="opt in distanceFilterOptions"
+                  :key="'dist-opt-' + opt.km"
+                  :id="`filter-dist-${opt.km}`"
                   type="button"
-                  class="distance-chip-btn"
-                  :class="{ active: Number(hotelStore.filters.maxDistanceKm) === kmVal }"
-                  @click="setDistanceFilter(kmVal)"
+                  class="distance-radio-row"
+                  :class="{ active: Number(hotelStore.filters.maxDistanceKm) === opt.km }"
+                  @click="setDistanceFilter(opt.km)"
                 >
-                  ≤ {{ kmVal }} km
-                  <span class="dist-chip-cnt">({{ hotelStore.filterCounts.distance?.[kmVal] || 0 }})</span>
+                  <span class="distance-radio-dot"></span>
+                  <span class="distance-radio-label">
+                    {{ opt.label }}
+                    <span v-if="opt.hint" class="distance-radio-hint">{{ opt.hint }}</span>
+                  </span>
+                  <span class="distance-radio-count">{{ hotelStore.filterCounts.distance?.[opt.km] || 0 }}</span>
                 </button>
               </div>
-              <div class="distance-slider-wrap">
+
+              <div class="distance-custom-slider">
+                <div class="distance-slider-top">
+                  <span>Rayon personnalisé</span>
+                  <strong>{{ hotelStore.filters.maxDistanceKm ? `≤ ${hotelStore.filters.maxDistanceKm} km` : 'Illimité' }}</strong>
+                </div>
                 <input
                   id="filter-dist-slider"
                   type="range"
@@ -387,7 +410,7 @@
                   :max="distanceSliderMax"
                   step="0.5"
                   :value="hotelStore.filters.maxDistanceKm || distanceSliderMax"
-                  class="w-full accent-amber-600 cursor-pointer"
+                  class="distance-range-input"
                   @input="hotelStore.filters.maxDistanceKm = Number($event.target.value)"
                 />
                 <div class="distance-slider-labels">
@@ -591,42 +614,65 @@
                       </select>
                     </div>
 
-                    <div v-if="(hotelStore.filterCounts.distance?.withCoords || 0) > 0 || hotelStore.filters.maxDistanceKm" class="filter-box">
-                      <div class="filter-head flex items-center justify-between">
-                        <span>{{ isSaudiDestination ? 'Distance du Haram' : 'Distance du centre-ville' }}</span>
-                        <span class="text-[10px] font-bold text-amber-600 dark:text-amber-400">
-                          {{ hotelStore.filters.maxDistanceKm ? `≤ ${hotelStore.filters.maxDistanceKm} km` : 'Toutes' }}
+                    <div v-if="(hotelStore.filterCounts.distance?.withCoords || 0) > 0 || hotelStore.filters.maxDistanceKm" class="filter-box distance-pro-box">
+                      <div class="filter-head flex items-center justify-between gap-2">
+                        <span class="inline-flex items-center gap-1.5">
+                          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-3.5 h-3.5 text-amber-500 shrink-0">
+                            <path fill-rule="evenodd" d="M9.69 18.933l.003.001C9.89 19.02 10 19 10 19s.11.02.308-.066l.002-.001.006-.003.018-.008a5.741 5.741 0 00.281-.14c.186-.096.446-.24.757-.433.62-.384 1.445-.966 2.274-1.765C15.302 14.988 17 12.493 17 9A7 7 0 103 9c0 3.492 1.698 5.988 3.355 7.584a13.731 13.731 0 002.273 1.765 11.842 11.842 0 00.976.544l.062.029.018.008.006.003zM10 11.25a2.25 2.25 0 100-4.5 2.25 2.25 0 000 4.5z" clip-rule="evenodd"/>
+                          </svg>
+                          <span>{{ isSaudiDestination ? 'Distance du Haram' : 'Distance du centre' }}</span>
                         </span>
+                        <button
+                          v-if="hotelStore.filters.maxDistanceKm"
+                          type="button"
+                          class="distance-clear-link"
+                          @click="setDistanceFilter(null)"
+                        >
+                          ≤ {{ hotelStore.filters.maxDistanceKm }} km &times;
+                        </button>
                       </div>
-                      <div class="distance-chips-grid">
+
+                      <div class="distance-radio-list">
                         <button
                           type="button"
-                          class="distance-chip-btn"
+                          class="distance-radio-row"
                           :class="{ active: !hotelStore.filters.maxDistanceKm }"
                           @click="setDistanceFilter(null)"
                         >
-                          Toutes
+                          <span class="distance-radio-dot"></span>
+                          <span class="distance-radio-label">Toutes les distances</span>
+                          <span class="distance-radio-count">{{ hotelStore.filterCounts.total }}</span>
                         </button>
+
                         <button
-                          v-for="kmVal in [1, 2, 5, 10]"
-                          :key="'drawer-dist-' + kmVal"
+                          v-for="opt in distanceFilterOptions"
+                          :key="'drawer-dist-opt-' + opt.km"
                           type="button"
-                          class="distance-chip-btn"
-                          :class="{ active: Number(hotelStore.filters.maxDistanceKm) === kmVal }"
-                          @click="setDistanceFilter(kmVal)"
+                          class="distance-radio-row"
+                          :class="{ active: Number(hotelStore.filters.maxDistanceKm) === opt.km }"
+                          @click="setDistanceFilter(opt.km)"
                         >
-                          ≤ {{ kmVal }} km
-                          <span class="dist-chip-cnt">({{ hotelStore.filterCounts.distance?.[kmVal] || 0 }})</span>
+                          <span class="distance-radio-dot"></span>
+                          <span class="distance-radio-label">
+                            {{ opt.label }}
+                            <span v-if="opt.hint" class="distance-radio-hint">{{ opt.hint }}</span>
+                          </span>
+                          <span class="distance-radio-count">{{ hotelStore.filterCounts.distance?.[opt.km] || 0 }}</span>
                         </button>
                       </div>
-                      <div class="distance-slider-wrap">
+
+                      <div class="distance-custom-slider">
+                        <div class="distance-slider-top">
+                          <span>Rayon personnalisé</span>
+                          <strong>{{ hotelStore.filters.maxDistanceKm ? `≤ ${hotelStore.filters.maxDistanceKm} km` : 'Illimité' }}</strong>
+                        </div>
                         <input
                           type="range"
                           min="0.5"
                           :max="distanceSliderMax"
                           step="0.5"
                           :value="hotelStore.filters.maxDistanceKm || distanceSliderMax"
-                          class="w-full accent-amber-600 cursor-pointer"
+                          class="distance-range-input"
                           @input="hotelStore.filters.maxDistanceKm = Number($event.target.value)"
                         />
                         <div class="distance-slider-labels">
@@ -729,17 +775,6 @@
                 <span>Annulation gratuite</span>
                 <span class="pill-count">{{ hotelStore.filterCounts.refundable || 0 }}</span>
               </button>
-              <button
-                v-if="(hotelStore.filterCounts.distance?.withCoords || 0) > 0"
-                id="quick-pill-center-distance"
-                type="button"
-                class="quick-promo-pill pill-distance"
-                :class="{ active: Number(hotelStore.filters.maxDistanceKm) === (isSaudiDestination ? 1 : 2) }"
-                @click="toggleQuickCenterDistance"
-              >
-                <span>{{ isSaudiDestination ? 'Proche du Haram (≤ 1 km)' : 'Proche du centre (≤ 2 km)' }}</span>
-                <span class="pill-count">{{ hotelStore.filterCounts.distance?.[isSaudiDestination ? 1 : 2] || 0 }}</span>
-              </button>
             </div>
 
             <!-- Hotels Cards Grid -->
@@ -765,7 +800,7 @@
                     <svg v-for="s in hotel.stars" :key="s" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="card-star-svg"><path fill-rule="evenodd" d="M10.868 2.884c-.321-.772-1.415-.772-1.736 0l-1.83 4.401-4.753.381c-.833.067-1.171 1.107-.536 1.651l3.62 3.102-1.106 4.637c-.194.813.691 1.456 1.405 1.02L10 15.591l4.069 2.485c.713.436 1.598-.207 1.404-1.02l-1.106-4.637 3.62-3.102c.635-.544.297-1.584-.536-1.65l-4.752-.382-1.831-4.401z" clip-rule="evenodd" /></svg>
                   </div>
                   <div v-else class="unrated-stars-badge">
-                    {{ hotel.classification_label || 'Résidence / Appart.' }}
+                    {{ hotel.classification_label || 'Établissement' }}
                   </div>
                   <!-- Special Offer Discount Ribbon -->
                   <span v-if="hotelHasSpecialOffer(hotel)" class="special-offer-ribbon">
@@ -1093,9 +1128,16 @@ function hotelHasRemarksOrSpecial(hotel) {
     || (Array.isArray(hotel.remarks) && hotel.remarks.length > 0);
 }
 
+const distanceFilterOptions = computed(() => [
+  { km: 1,  label: 'Moins de 1 km',  hint: isSaudiDestination.value ? 'Haram' : 'Hyper-centre' },
+  { km: 3,  label: 'Moins de 3 km',  hint: 'Proche centre' },
+  { km: 5,  label: 'Moins de 5 km',  hint: '' },
+  { km: 10, label: 'Moins de 10 km', hint: '' },
+]);
+
 const distanceSliderMax = computed(() => {
   const maxFound = Number(hotelStore.filterCounts?.distance?.maxKm || 0);
-  return Math.min(35, Math.max(10, Math.ceil(maxFound || 20)));
+  return Math.min(30, Math.max(10, Math.ceil(maxFound || 20)));
 });
 
 function setDistanceFilter(kmVal) {
@@ -1104,11 +1146,6 @@ function setDistanceFilter(kmVal) {
   } else {
     hotelStore.filters.maxDistanceKm = Number(kmVal);
   }
-}
-
-function toggleQuickCenterDistance() {
-  const target = isSaudiDestination.value ? 1 : 2;
-  setDistanceFilter(Number(hotelStore.filters.maxDistanceKm) === target ? null : target);
 }
 
 function toggleQuickRefundable() {
@@ -3293,50 +3330,119 @@ useHead({
   color: #ffffff;
   border-color: #047857;
 }
-.quick-promo-pill.pill-distance.active {
-  background: linear-gradient(135deg, #0C1C39 0%, #1e3a8a 100%);
+.distance-clear-link {
+  background: rgba(217, 119, 6, 0.14);
+  color: #b45309;
+  border: 1px solid rgba(217, 119, 6, 0.35);
+  padding: 2px 7px;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+.hotel-portal.dark-theme .distance-clear-link,
+:global(html.dark) .distance-clear-link {
+  color: #fbbf24;
+  background: rgba(217, 119, 6, 0.2);
+}
+.distance-clear-link:hover {
+  background: #d97706;
   color: #ffffff;
-  border-color: #1e3a8a;
 }
-.distance-chips-grid {
+.distance-radio-list {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  flex-direction: column;
+  gap: 5px;
 }
-.distance-chip-btn {
-  display: inline-flex;
+.distance-radio-row {
+  width: 100%;
+  display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 5px 9px;
-  font-size: 11px;
-  font-weight: 700;
+  gap: 9px;
+  padding: 7px 10px;
   background: var(--portal-input-bg);
   color: var(--portal-title-color);
   border: 1px solid var(--portal-input-border);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
   cursor: pointer;
-  transition: all 0.18s ease;
+  transition: border-color 0.18s ease, background 0.18s ease;
 }
-.distance-chip-btn:hover {
+.distance-radio-row:hover {
   border-color: var(--portal-gold);
 }
-.distance-chip-btn.active {
+.distance-radio-row.active {
+  border-color: var(--portal-gold);
+  background: var(--portal-gold-light);
+  font-weight: 700;
+}
+.distance-radio-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50% !important;
+  border: 2px solid #94a3b8;
+  flex-shrink: 0;
+  position: relative;
+  transition: border-color 0.16s ease;
+}
+.distance-radio-row.active .distance-radio-dot {
+  border-color: var(--portal-gold);
+}
+.distance-radio-row.active .distance-radio-dot::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border-radius: 50%;
   background: var(--portal-gold);
-  color: #0C1C39;
-  border-color: var(--portal-gold);
 }
-.dist-chip-cnt {
+.distance-radio-label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.distance-radio-hint {
   font-size: 10px;
-  opacity: 0.78;
+  font-weight: 600;
+  opacity: 0.65;
 }
-.distance-slider-wrap {
+.distance-radio-count {
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.72;
+  font-variant-numeric: tabular-nums;
+}
+.distance-custom-slider {
   margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--portal-card-border);
+}
+.distance-slider-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  margin-bottom: 4px;
+  opacity: 0.85;
+}
+.distance-slider-top strong {
+  color: var(--portal-gold);
+  font-weight: 800;
+}
+.distance-range-input {
+  width: 100%;
+  accent-color: #d97706;
+  cursor: pointer;
 }
 .distance-slider-labels {
   display: flex;
   justify-content: space-between;
   font-size: 10px;
   font-weight: 600;
-  opacity: 0.7;
+  opacity: 0.68;
   margin-top: 2px;
 }
 .card-distance-text {

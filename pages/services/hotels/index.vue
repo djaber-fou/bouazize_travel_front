@@ -88,7 +88,7 @@
           </button>
         </div>
 
-        <!-- ROW 1: Destination + Distance du centre -->
+        <!-- ROW 1: Destination -->
         <div class="form-row-grid row-destination">
           <div class="form-col col-destination">
             <label class="form-label">CHOISISSEZ VOTRE DESTINATION</label>
@@ -176,20 +176,6 @@
             </div>
           </div>
 
-          <div class="form-col col-distance">
-            <label class="form-label" for="search-max-distance">DISTANCE DU CENTRE</label>
-            <div class="select-wrap">
-              <select id="search-max-distance" v-model="maxDistanceKm" class="form-ctrl">
-                <option value="">Toutes distances</option>
-                <option value="1">≤ 1 km (Centre)</option>
-                <option value="2">≤ 2 km</option>
-                <option value="5">≤ 5 km</option>
-                <option value="10">≤ 10 km</option>
-                <option value="15">≤ 15 km</option>
-                <option value="25">≤ 25 km</option>
-              </select>
-            </div>
-          </div>
         </div>
 
         <!-- ROW 2: Dates + Nuits + Chambres -->
@@ -261,20 +247,6 @@
             </div>
           </div>
 
-          <div class="form-col col-distance">
-            <label class="form-label" for="search-max-distance">DISTANCE DU CENTRE</label>
-            <div class="select-wrap">
-              <select id="search-max-distance" v-model="maxDistanceKm" class="form-ctrl">
-                <option value="">Toutes distances</option>
-                <option value="1">≤ 1 km (Centre)</option>
-                <option value="2">≤ 2 km</option>
-                <option value="5">≤ 5 km</option>
-                <option value="10">≤ 10 km</option>
-                <option value="15">≤ 15 km</option>
-                <option value="25">≤ 25 km</option>
-              </select>
-            </div>
-          </div>
         </div>
 
 
@@ -402,20 +374,6 @@
             </div>
           </div>
 
-          <div class="form-col col-distance">
-            <label class="form-label" for="search-max-distance">DISTANCE DU CENTRE</label>
-            <div class="select-wrap">
-              <select id="search-max-distance" v-model="maxDistanceKm" class="form-ctrl">
-                <option value="">Toutes distances</option>
-                <option value="1">≤ 1 km (Centre)</option>
-                <option value="2">≤ 2 km</option>
-                <option value="5">≤ 5 km</option>
-                <option value="10">≤ 10 km</option>
-                <option value="15">≤ 15 km</option>
-                <option value="25">≤ 25 km</option>
-              </select>
-            </div>
-          </div>
         </div>
 
         <!-- Main Search Option: Tarifs remboursables uniquement -->
@@ -533,20 +491,6 @@
             </div>
           </div>
 
-          <div class="form-col col-distance">
-            <label class="form-label" for="search-max-distance">DISTANCE DU CENTRE</label>
-            <div class="select-wrap">
-              <select id="search-max-distance" v-model="maxDistanceKm" class="form-ctrl">
-                <option value="">Toutes distances</option>
-                <option value="1">≤ 1 km (Centre)</option>
-                <option value="2">≤ 2 km</option>
-                <option value="5">≤ 5 km</option>
-                <option value="10">≤ 10 km</option>
-                <option value="15">≤ 15 km</option>
-                <option value="25">≤ 25 km</option>
-              </select>
-            </div>
-          </div>
         </div>
 
         <!-- ─── Center Search Button ─────────────────────────────────── -->
@@ -791,7 +735,6 @@ async function loadDestinationStats() {
     }
   } catch { /* keep placeholder */ }
 }
-const maxDistanceKm          = ref('');
 const nights                 = ref(2);
 const flexibleDates          = ref(false);
 const showAdvanced           = ref(false);
@@ -1233,9 +1176,6 @@ async function triggerSearch() {
   if (advancedOptions.value.currency) query.currency = advancedOptions.value.currency;
   if (hotelStore.searchForm.room_type && hotelStore.searchForm.room_type !== 'dbl') {
     query.room_type = hotelStore.searchForm.room_type;
-  }
-  if (maxDistanceKm.value !== '' && Number(maxDistanceKm.value) > 0) {
-    query.f_max_dist = String(maxDistanceKm.value);
   }
   if (advancedOptions.value.refundableOnly) query.refundable_only = '1';
   query.avail_only = advancedOptions.value.availableOnly === false ? '0' : '1';
@@ -2214,7 +2154,7 @@ useHead({
   text-align: center;
 }
 
-/* Row 1: Destination + Distance du centre */
+/* Row 1: Destination */
 .form-row-grid {
   display: flex;
   gap: 12px;
@@ -2225,19 +2165,6 @@ useHead({
   flex: 1;
   min-width: 0;
   width: 100%;
-}
-.col-distance {
-  flex: 0 0 215px;
-}
-@media (max-width: 640px) {
-  .row-destination {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .col-distance {
-    flex: 1 1 auto;
-    width: 100%;
-  }
 }
 
 /* Main search refundable option */
