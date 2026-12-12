@@ -1,0 +1,9 @@
+{
+  "redirects": [
+    {
+      "source": "/:path*",
+      "destination": "https://www.bouazize-tourisme-et-voyages.dz/:path*",
+      "permanent": true
+    }
+  ]
+}
