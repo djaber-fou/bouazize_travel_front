@@ -1,5 +1,5 @@
 <template>
-    <div id="omra-section" class="px-6 md:px-12 py-20 md:py-24 bg-slate-50/70 dark:bg-slate-950 border-t border-slate-100 dark:border-slate-800 transition-colors duration-300">
+    <div id="omra-section" class="px-6 md:px-12 py-20 md:py-24 bg-white dark:bg-slate-900/60 border-t border-slate-100 dark:border-slate-800 transition-colors duration-300">
         <div class="max-w-7xl mx-auto">
             <!-- Section Header -->
             <div class="flex flex-col gap-3 items-center mb-14 text-center">

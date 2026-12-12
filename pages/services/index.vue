@@ -28,6 +28,7 @@
 const services = ref([
     {name:"HÔTELS", image:"/images/services/hotels.jpg", link:"/services/hotels"},
     {name:"VISA", image:"/images/services/visa.jpg", link:"/services/visa"},
+    {name:"VISA D'ÉTUDES", image:"/images/services/visa_etudes.jpg", link:"/services/visa?category=student"},
     {name:"OMRA", image:"/images/services/omra.webp", link:"/services/omra"},
     {name:"VOYAGE ORGANISÉ", image:"/images/services/voyage_organise.jpg", link:"/services/voyage_organise"},
 ])

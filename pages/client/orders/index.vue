@@ -1622,6 +1622,7 @@ function formatDateShort(val) {
 function getStatusBadgeColor(status) {
   switch (status) {
     case 'confirmed': return 'emerald'
+    case 'processing': return 'blue'
     case 'pending': return 'amber'
     case 'cancelled': return 'rose'
     case 'failed': return 'red'
@@ -1633,6 +1634,7 @@ function getStatusBadgeColor(status) {
 function getStatusLabel(status) {
   switch (status) {
     case 'confirmed': return 'Confirmé'
+    case 'processing': return 'En cours de traitement'
     case 'pending': return 'En Attente'
     case 'cancelled': return 'Annulé'
     case 'failed': return 'Échoué'
@@ -1794,14 +1796,16 @@ const columns = [
       const color = {
         accepted: 'success',
         rejected: 'error',
+        processing: 'info',
         pending: 'warning'
-      }[row.getValue('status')]
+      }[row.getValue('status')] || 'neutral'
 
       const status = {
         accepted: 'Accepté',
         rejected: 'Rejeté',
+        processing: 'En cours de traitement',
         pending: 'En attente'
-      }[row.getValue('status')]
+      }[row.getValue('status')] || row.getValue('status')
 
       return h(UBadge, { class: 'capitalize font-bold', variant: 'soft', color }, status)
     }
@@ -1933,6 +1937,7 @@ const getOrder = async (id) => {
       completed: { color: 'success', label: 'Terminé' },
       rejected: { color: 'error', label: 'Rejeté' },
       cancelled: { color: 'error', label: 'Annulé' },
+      processing: { color: 'info', label: 'En cours de traitement' },
       pending: { color: 'primary', label: 'En attente' },
       pending_payment: { color: 'warning', label: 'Attente Paiement' },
       unpaid: { color: 'warning', label: 'Non Payé' },
@@ -2098,6 +2103,7 @@ function getPackageStatusColor(status) {
     case 'accepted':
     case 'confirmed':
     case 'completed': return 'emerald'
+    case 'processing': return 'blue'
     case 'pending':
     case 'option': return 'amber'
     case 'rejected':
@@ -2112,6 +2118,7 @@ function getPackageStatusLabel(status) {
     case 'accepted': return 'Accepté'
     case 'confirmed': return 'Confirmé'
     case 'completed': return 'Terminé'
+    case 'processing': return 'En cours de traitement'
     case 'pending': return 'En attente'
     case 'rejected': return 'Rejeté'
     case 'cancelled': return 'Annulé'

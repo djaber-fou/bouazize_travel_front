@@ -7,6 +7,11 @@ export default defineNuxtConfig({
         { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
         { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
         { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap' },
+      ],
+      script: [
+        {
+          innerHTML: "(function(){try{var h=window.location.hostname.toLowerCase();if(h==='bouazize-travel.com'||h==='www.bouazize-travel.com'){window.location.replace('https://www.bouazize-tourisme-et-voyages.dz'+window.location.pathname+window.location.search+window.location.hash);}}catch(e){}})();"
+        }
       ]
     }
   },
@@ -15,6 +20,27 @@ export default defineNuxtConfig({
     appManifest: false,
   },
   nitro: {
+    ...(process.env.VERCEL === '1'
+      ? {
+          vercel: {
+            config: {
+              routes: [
+                {
+                  src: '^/(.*)$',
+                  status: 301,
+                  missing: [
+                    { type: 'host', value: 'bouazize-tourisme-et-voyages.dz' },
+                    { type: 'host', value: 'www.bouazize-tourisme-et-voyages.dz' },
+                  ],
+                  headers: {
+                    Location: 'https://www.bouazize-tourisme-et-voyages.dz/$1',
+                  },
+                },
+              ],
+            },
+          },
+        }
+      : {}),
     routeRules: {
       '/**': {
         headers: {

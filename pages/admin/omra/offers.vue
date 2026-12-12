@@ -275,6 +275,42 @@
                 </div>
             </template>
         </USlideover>
+
+        <!-- Delete Offer Confirmation Modal -->
+        <UModal v-model:open="deleteModalOpen" title="Supprimer cette offre Omra">
+            <template #body>
+                <div class="space-y-4">
+                    <p class="text-sm text-gray-700 dark:text-slate-300">
+                        Êtes-vous sûr de vouloir supprimer l'offre
+                        <span class="font-bold text-secondary dark:text-white">« {{ offerToDelete?.name }} »</span> ?
+                        Cette action est irréversible.
+                    </p>
+                    <div
+                        v-if="(offerToDelete?.orders_count || 0) > 0"
+                        class="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2"
+                    >
+                        <UIcon name="i-heroicons-exclamation-triangle" class="w-4 h-4 shrink-0 mt-0.5" />
+                        <span>
+                            Attention : cette offre est associée à <strong>{{ offerToDelete.orders_count }}</strong> commande(s). Sa suppression entraînera également la suppression des commandes liées.
+                        </span>
+                    </div>
+                </div>
+            </template>
+            <template #footer>
+                <div class="w-full flex justify-end gap-2">
+                    <UButton variant="ghost" color="neutral" label="Annuler" :disabled="deletingOffer" @click="deleteModalOpen = false" />
+                    <UButton
+                        color="error"
+                        class="font-bold"
+                        icon="i-material-symbols-delete-outline"
+                        label="Supprimer"
+                        :loading="deletingOffer"
+                        loading-icon="i-lucide-loader-circle"
+                        @click="confirmDeleteOffer"
+                    />
+                </div>
+            </template>
+        </UModal>
   </div>
 </template>
 
@@ -435,19 +471,33 @@ const columns = [
     },
     {
         id: 'actions',
+        header: 'Actions',
         cell: ({ row }) => {
             return h(
                 'div',
                 { class: 'flex gap-3 items-center' },
-                h(
-                    UIcon,
-                    {
-                        name:"i-material-symbols-edit-square-outline-rounded",
-                        size:"20",
-                        class:"cursor-pointer text-primary hover:text-primary/70 transition-colors",
-                        onClick:()=>{getOffer(row.original.id)}
-                    },
-                ),
+                [
+                    h(
+                        UIcon,
+                        {
+                            name:"i-material-symbols-edit-square-outline-rounded",
+                            size:"20",
+                            class:"cursor-pointer text-primary hover:text-primary/70 transition-colors",
+                            title:"Modifier l'offre",
+                            onClick:()=>{getOffer(row.original.id)}
+                        },
+                    ),
+                    h(
+                        UIcon,
+                        {
+                            name:"i-material-symbols-delete-outline",
+                            size:"20",
+                            class:"cursor-pointer text-red-500 hover:text-red-700 transition-colors",
+                            title:"Supprimer l'offre",
+                            onClick:()=>{promptDeleteOffer(row.original)}
+                        },
+                    ),
+                ]
             )
         }
     }, 
@@ -758,6 +808,41 @@ const updateOffer = async (id) => {
         console.error('Error updating Omra offer:', err)
     } finally {
         loading.value = false
+    }
+}
+
+const deleteModalOpen = ref(false)
+const offerToDelete = ref(null)
+const deletingOffer = ref(false)
+
+const promptDeleteOffer = (rowOffer) => {
+    offerToDelete.value = rowOffer
+    deleteModalOpen.value = true
+}
+
+const confirmDeleteOffer = async () => {
+    if (!offerToDelete.value?.id) return
+    deletingOffer.value = true
+    try {
+        const res = await sendApi(`/admin/omra/offers/${offerToDelete.value.id}/delete`, null, 'DELETE')
+        useToast().add({
+            title: 'Offre supprimée',
+            description: res?.message || "L'offre Omra a été supprimée avec succès",
+            color: 'success'
+        })
+        deleteModalOpen.value = false
+        offerToDelete.value = null
+        const currentPage = (pagination.value.pageIndex ?? 0) + 1
+        const nextPage = data.value.length <= 1 && currentPage > 1 ? currentPage - 1 : currentPage
+        await getOffers(nextPage)
+    } catch (err) {
+        useToast().add({
+            title: 'Erreur',
+            description: err?.response?.data?.message || "Impossible de supprimer l'offre",
+            color: 'error'
+        })
+    } finally {
+        deletingOffer.value = false
     }
 }
 

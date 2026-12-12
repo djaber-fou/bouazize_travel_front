@@ -68,7 +68,20 @@
                             {{ [order?.user?.email, order?.user?.phone].filter(Boolean).join(' • ') }}
                         </div>
                     </div>
-                    <UBadge class="w-fit font-bold" variant="subtle" :color="offerStatus?.color || 'primary'" :label="offerStatus?.label || 'En attente'"/>
+                    <button
+                        v-if="order?.status === 'pending'"
+                        type="button"
+                        :disabled="processingOrderId === order?.id"
+                        title="Cliquer pour passer en cours de traitement"
+                        class="w-fit cursor-pointer rounded-md hover:ring-2 hover:ring-amber-400/60 transition-all disabled:opacity-60"
+                        @click="markAsProcessing(order)"
+                    >
+                        <UBadge class="w-fit font-bold inline-flex items-center gap-1" variant="subtle" color="warning">
+                            <UIcon :name="processingOrderId === order?.id ? 'i-lucide-loader-circle' : 'i-lucide-clock'" :class="['w-3.5 h-3.5', processingOrderId === order?.id ? 'animate-spin' : '']" />
+                            <span>En attente → Traiter</span>
+                        </UBadge>
+                    </button>
+                    <UBadge v-else class="w-fit font-bold" variant="subtle" :color="offerStatus?.color || 'primary'" :label="offerStatus?.label || 'En attente'"/>
                 </div>
             </template>
             <template #body>
@@ -192,7 +205,7 @@
 
                     <!-- B2B Actions: NO 'Payé' button, directly Accepter, Rejeter, Supprimer -->
                     <template v-if="isB2BOrder">
-                        <div v-if="order?.status === 'pending'" class="w-full flex flex-col gap-2">
+                        <div v-if="order?.status === 'pending' || order?.status === 'processing'" class="w-full flex flex-col gap-2">
                             <div class="w-full flex gap-2 justify-between">
                                 <UButton @click="()=>{
                                     openAccept = true
@@ -234,7 +247,7 @@
 
                     <!-- Individual Actions -->
                     <template v-else>
-                        <div v-if="order?.status === 'pending'" class="w-full flex flex-col gap-2">
+                        <div v-if="order?.status === 'pending' || order?.status === 'processing'" class="w-full flex flex-col gap-2">
                             <div v-if="order?.paiment_status === 'paid'" class="w-full flex gap-2 justify-between">
                                 <UButton @click="()=>{
                                     openAccept = true
@@ -633,10 +646,36 @@ const columns = [
                 completed: { color: 'success', label: 'Terminé' },
                 rejected: { color: 'error', label: 'Rejeté' },
                 cancelled: { color: 'error', label: 'Annulé' },
+                processing: { color: 'info', label: 'En cours de traitement' },
                 pending: { color: 'warning', label: 'En attente' },
                 option: { color: 'info', label: 'En Option' },
             }
             const meta = statusMap[val] || { color: 'neutral', label: val || 'En attente' }
+            if (val === 'pending') {
+                const isUpdating = processingOrderId.value === row.original.id
+                return h(
+                    'button',
+                    {
+                        type: 'button',
+                        disabled: isUpdating,
+                        title: 'Cliquer pour passer en cours de traitement',
+                        class: 'inline-flex items-center cursor-pointer rounded-md focus:outline-none hover:ring-2 hover:ring-amber-400/60 transition-all disabled:opacity-60',
+                        onClick: (e) => {
+                            e.stopPropagation()
+                            markAsProcessing(row.original)
+                        }
+                    },
+                    [
+                        h(UBadge, { class: 'capitalize font-bold inline-flex items-center gap-1', variant: 'soft', color: meta.color }, () => [
+                            h(UIcon, {
+                                name: isUpdating ? 'i-lucide-loader-circle' : 'i-lucide-clock',
+                                class: isUpdating ? 'w-3.5 h-3.5 animate-spin' : 'w-3.5 h-3.5'
+                            }),
+                            meta.label
+                        ])
+                    ]
+                )
+            }
             return h(UBadge, { class: 'capitalize font-bold', variant: 'soft', color: meta.color }, () => meta.label)
         }
     },
@@ -706,6 +745,10 @@ const orderStatusItems = ref([
             id:"pending"
         },
         {
+            label:"En cours de traitement",
+            id:"processing"
+        },
+        {
             label:"Accepté",
             id:"accepted"
         },
@@ -725,6 +768,7 @@ const data = ref([])
 
 const loading = ref(false)
 const loadingAction = ref(null)
+const processingOrderId = ref(null)
 const emptyTable = ref('')
 
 
@@ -828,7 +872,8 @@ const getOrder = async (id)=>{
             completed: { color: 'success', label: 'Terminé' },
             rejected: { color: 'error', label: 'Rejeté' },
             cancelled: { color: 'error', label: 'Annulé' },
-            pending: { color: 'primary', label: 'En attente' },
+            processing: { color: 'info', label: 'En cours de traitement' },
+            pending: { color: 'warning', label: 'En attente' },
             pending_payment: { color: 'warning', label: 'Attente Paiement' },
             unpaid: { color: 'warning', label: 'Non Payé' },
             option: { color: 'info', label: 'En Option' },
@@ -885,6 +930,38 @@ const acceptOrder = async ()=>{
     } finally {
         loadingAction.value = null
         uploadProgress.value = 0
+    }
+}
+
+const markAsProcessing = async (orderRow) => {
+    if (!orderRow?.id || orderRow.status !== 'pending' || processingOrderId.value === orderRow.id) return
+    processingOrderId.value = orderRow.id
+    try {
+        const response = await sendApi(`/admin/visa/orders/${orderRow.id}/processing`, null, 'PUT')
+        if (response) {
+            const target = data.value.find(item => item.id === orderRow.id)
+            if (target) target.status = 'processing'
+            if (order.value?.id === orderRow.id) {
+                order.value.status = 'processing'
+                offerStatus.value = { color: 'info', label: 'En cours de traitement' }
+            }
+            useToast().add({
+                title: 'En cours de traitement',
+                description: response.message || 'La commande est maintenant en cours de traitement',
+                color: 'info'
+            })
+            if (orderStatusValue.value === 'pending') {
+                await getOrders((pagination.value.pageIndex ?? 0) + 1)
+            }
+        }
+    } catch (err) {
+        useToast().add({
+            title: 'Erreur',
+            description: err?.response?.data?.message || 'Impossible de mettre à jour le statut',
+            color: 'error'
+        })
+    } finally {
+        processingOrderId.value = null
     }
 }
 
