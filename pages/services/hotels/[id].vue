@@ -250,8 +250,9 @@
                     </span>
                   </button>
 
-                  <!-- Kaaba / Haram View Filter Pill -->
+                  <!-- Kaaba / Haram View Filter Pill (only shown for Saudi/Haram hotels or rooms with Kaaba/Haram view) -->
                   <button
+                    v-if="isSaudiHotel || kaabaHaramRoomsCount > 0"
                     type="button"
                     class="filter-pill filter-pill-kaaba"
                     :class="{ active: viewFilter === 'kaaba_haram' || viewFilter === 'kaaba' || viewFilter === 'haram' }"
@@ -1289,7 +1290,16 @@
             @click="openPassengerForm"
           >
             <span v-if="hotelStore.loadingEvaluation || loadingOffersAndImages" class="btn-spinner"></span>
-            <span>{{ loadingOffersAndImages ? 'CHARGEMENT...' : (!selectedAgreement ? 'INDISPONIBLE' : 'SAISIR COORDONNÉES') }}</span>
+            <template v-if="loadingOffersAndImages">
+              <span>CHARGEMENT...</span>
+            </template>
+            <template v-else-if="!selectedAgreement">
+              <span>INDISPONIBLE</span>
+            </template>
+            <template v-else>
+              <span class="cta-label-full">SAISIR COORDONNÉES</span>
+              <span class="cta-label-short">RÉSERVER</span>
+            </template>
           </button>
         </div>
       </div>
@@ -1696,9 +1706,14 @@ onMounted(async () => {
     });
     const details = res?.data;
     if (details) {
-      const mergedAgreements = details.agreements?.length
+      const rawMergedAgreements = details.agreements?.length
         ? details.agreements
         : (hotel.value?.agreements?.length ? hotel.value.agreements : []);
+      const mergedAgreements = sortAgreementsPriceAsc(rawMergedAgreements);
+      const liveCheapestAg = mergedAgreements[0] || null;
+      const liveLowestPrice = liveCheapestAg
+        ? Number(liveCheapestAg.final_price_dzd || liveCheapestAg.raw_price || 0)
+        : Number(details.lowest_price_dzd || hotel.value?.lowest_price_dzd || 0);
 
       const resolvedStars = (details.stars !== undefined && details.stars !== null)
         ? Number(details.stars)
@@ -1724,12 +1739,21 @@ onMounted(async () => {
         description: details.description || hotel.value?.description || '',
         pictures: details.pictures?.length ? details.pictures : (hotel.value?.pictures || []),
         agreements: mergedAgreements,
+        room_code: liveCheapestAg?.agreement_id || hotel.value?.room_code || '',
+        room_type: liveCheapestAg?.room_type || hotel.value?.room_type || '',
+        room_basis_code: liveCheapestAg?.room_basis_code || liveCheapestAg?.room_basis || hotel.value?.room_basis_code || '',
+        meal_basis_code: liveCheapestAg?.meal_basis_code || liveCheapestAg?.meal_basis || hotel.value?.meal_basis_code || '',
         session_id: details.session_id || sessId || hotel.value?.session_id,
-        lowest_price_dzd: details.lowest_price_dzd || hotel.value?.lowest_price_dzd || 0,
+        lowest_price_dzd: liveLowestPrice,
+        final_price_dzd: liveLowestPrice,
       };
 
       hotelStore.selectedHotel = hotel.value;
-      hotelStore.syncHotelLivePrice(hotelId, details);
+      hotelStore.syncHotelLivePrice(hotelId, {
+        ...details,
+        agreements: mergedAgreements,
+        lowest_price_dzd: liveLowestPrice,
+      });
       try {
         sessionStorage.setItem('current_hotel_' + hotelId, JSON.stringify(hotel.value));
       } catch {}
@@ -1808,17 +1832,39 @@ function initPhotos(h) {
   activePhoto.value = hotelPhotos.value[0] || resolveHotelImage(h);
 }
 
+function sortAgreementsPriceAsc(agreements) {
+  if (!Array.isArray(agreements)) return [];
+  return [...agreements].sort((a, b) => {
+    const pA = Number(a?.final_price_dzd || a?.raw_price || 0);
+    const pB = Number(b?.final_price_dzd || b?.raw_price || 0);
+    if (pA !== pB) return pA - pB;
+    const immA = (a?.is_available !== false && !a?.is_on_request) ? 1 : 0;
+    const immB = (b?.is_available !== false && !b?.is_on_request) ? 1 : 0;
+    if (immB !== immA) return immB - immA;
+    const refA = a?.is_fully_refundable ? 1 : 0;
+    const refB = b?.is_fully_refundable ? 1 : 0;
+    if (refB !== refA) return refB - refA;
+    return String(a?.room_type || '').localeCompare(String(b?.room_type || ''));
+  });
+}
+
 function initAgreement(h) {
   if (h?.agreements?.length) {
     const reqRoom = route.query.room;
-    // Sort agreements ascending by price by default (lowest to highest)
-    const sorted = [...h.agreements].sort((a, b) => {
-      const pA = Number(a.final_price_dzd || a.raw_price || 0);
-      const pB = Number(b.final_price_dzd || b.raw_price || 0);
-      return pA - pB;
-    });
+    // Always sort ascending by price (lowest to highest) with deterministic tie-breakers
+    const sorted = sortAgreementsPriceAsc(h.agreements);
+    const cheapest = sorted[0];
+    const cheapestPrice = Number(cheapest?.final_price_dzd || cheapest?.raw_price || 0);
+    // Only honor reqRoom from URL if it matches the cheapest live price (within 1 DZD);
+    // never auto-select a more expensive offer when a cheaper live offer is available!
     const match = reqRoom ? sorted.find(a => a.agreement_id === reqRoom) : null;
-    selectedAgreement.value = match || sorted[0];
+    const matchPrice = match ? Number(match.final_price_dzd || match.raw_price || 0) : Infinity;
+    const chosen = (match && matchPrice > 0 && matchPrice <= cheapestPrice + 1) ? match : cheapest;
+    selectedAgreement.value = chosen;
+    hotelStore.selectedRoom = chosen;
+    if (chosen) {
+      syncRoomTypesFromAgreement(chosen);
+    }
   } else {
     selectedAgreement.value = null;
   }
@@ -1927,13 +1973,9 @@ const filteredAgreements = computed(() => {
     list = list.filter(a => a.is_fully_refundable);
   }
 
-  // 4. Sorting: Default 'price_asc'
+  // 4. Sorting: Default 'price_asc' (exact same comparator as initAgreement so #1 card is always auto-selected)
   if (offersSortOrder.value === 'price_asc') {
-    list.sort((a, b) => {
-      const pA = Number(a.final_price_dzd || a.raw_price || 0);
-      const pB = Number(b.final_price_dzd || b.raw_price || 0);
-      return pA - pB;
-    });
+    list = sortAgreementsPriceAsc(list);
   } else if (offersSortOrder.value === 'price_desc') {
     list.sort((a, b) => {
       const pA = Number(a.final_price_dzd || a.raw_price || 0);
@@ -2629,10 +2671,14 @@ useHead({
   padding: 10px 14px;
   background: var(--dt-card-bg);
   border-bottom: 1px solid var(--dt-card-border);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  flex-wrap: nowrap;
 }
 .thumb-btn {
   width: 72px;
   height: 48px;
+  flex-shrink: 0;
   border-radius: 0;
   overflow: hidden;
   border: 2px solid transparent;
@@ -2970,6 +3016,9 @@ useHead({
   margin-bottom: 18px;
   background: var(--dt-box-bg);
   border: 1px solid var(--dt-card-border);
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow: hidden;
 }
 .offers-filter-top-row {
   display: flex;
@@ -3168,6 +3217,8 @@ useHead({
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
 }
 .offers-select-item {
   display: inline-flex;
@@ -3178,6 +3229,9 @@ useHead({
   border: 1px solid var(--dt-card-border);
   padding: 0 10px;
   border-radius: 0 !important;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
 }
 .offers-select-label {
   display: inline-flex;
@@ -3189,6 +3243,7 @@ useHead({
   text-transform: uppercase;
   letter-spacing: 0.5px;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 .offers-custom-select {
   border: none;
@@ -3200,10 +3255,76 @@ useHead({
   outline: none;
   cursor: pointer;
   border-radius: 0 !important;
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
 }
 .offers-custom-select option {
   background: var(--dt-card-bg);
   color: var(--dt-text-main);
+}
+
+@media (max-width: 768px) {
+  .section-card {
+    padding: 16px 14px;
+    overflow: hidden;
+  }
+  .offers-filter-bar {
+    padding: 12px;
+    gap: 10px;
+  }
+  .offers-filter-top-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .offers-selectors-group {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    width: 100%;
+    max-width: 100%;
+  }
+  .offers-select-item {
+    display: flex;
+    width: 100%;
+    max-width: 100%;
+    height: 38px;
+    padding: 0 10px;
+    justify-content: space-between;
+    overflow: hidden;
+  }
+  .offers-select-label {
+    min-width: 56px;
+  }
+  .offers-custom-select {
+    flex: 1 1 0%;
+    width: 0;
+    min-width: 0;
+    max-width: 100%;
+    font-size: 12px;
+    padding: 4px 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .offers-filter-sub-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .filter-sub-meta {
+    margin-left: 0;
+    width: 100%;
+    justify-content: space-between;
+  }
+  .filter-pill {
+    height: 30px;
+    font-size: 11px;
+    padding: 0 10px;
+  }
+  .room-offer-card {
+    padding: 14px 12px;
+  }
 }
 
 .offers-sort-wrap {
@@ -3290,7 +3411,8 @@ useHead({
 .room-type-title {
   display: flex;
   align-items: center;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 6px 8px;
 }
 .room-type-title h3 {
   font-size: 15px;
@@ -4796,7 +4918,7 @@ useHead({
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 10px;
     position: fixed;
     bottom: 0;
     left: 0;
@@ -4804,10 +4926,13 @@ useHead({
     z-index: 60;
     background: var(--dt-card-bg);
     border-top: 1.5px solid var(--dt-card-border);
-    padding: 10px 16px;
+    padding: 10px 14px;
     padding-bottom: max(10px, env(safe-area-inset-bottom));
     box-shadow: 0 -8px 25px rgba(0, 0, 0, 0.28);
     border-radius: 0 !important;
+    box-sizing: border-box;
+    max-width: 100vw;
+    overflow: hidden;
   }
 
   .page-container {
@@ -4818,35 +4943,44 @@ useHead({
     display: flex;
     flex-direction: column;
     min-width: 0;
-    flex: 1;
+    flex: 1 1 auto;
+    overflow: hidden;
   }
 
   .mobile-bar-sub {
-    font-size: 10px;
+    font-size: 9.5px;
     font-weight: 700;
     color: var(--dt-text-sub);
     text-transform: uppercase;
-    letter-spacing: 0.3px;
-    line-height: 1.1;
+    letter-spacing: 0.25px;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .mobile-bar-price-row {
     display: flex;
     align-items: baseline;
     gap: 4px;
+    white-space: nowrap;
+    flex-wrap: nowrap;
   }
 
   .mobile-bar-price-amt {
-    font-size: 19px;
+    font-size: 18px;
     font-weight: 900;
     color: var(--dt-gold, #d2a749);
     line-height: 1.2;
+    white-space: nowrap;
   }
 
   .mobile-bar-price-cur {
     font-size: 11px;
     font-weight: 800;
     color: var(--dt-text-sub);
+    white-space: nowrap;
+    flex-shrink: 0;
   }
 
   .mobile-bar-room {
@@ -4861,13 +4995,14 @@ useHead({
   .mobile-bar-actions {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     flex-shrink: 0;
   }
 
   .mobile-recap-toggle-btn {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 4px;
     padding: 9px 10px;
     background: var(--dt-box-bg);
@@ -4875,6 +5010,8 @@ useHead({
     color: var(--dt-text-main);
     font-size: 11px;
     font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
     cursor: pointer;
     border-radius: 0 !important;
     transition: all 0.2s;
@@ -4896,10 +5033,15 @@ useHead({
     font-weight: 800;
     letter-spacing: 0.4px;
     text-transform: uppercase;
+    white-space: nowrap;
+    flex-shrink: 0;
     border: none;
     border-radius: 0 !important;
     cursor: pointer;
     transition: background 0.2s;
+  }
+  .mobile-bar-cta-btn .cta-label-short {
+    display: none;
   }
   .mobile-bar-cta-btn:hover:not(:disabled) {
     background: var(--dt-gold-hover, #c4912c);
@@ -4911,6 +5053,51 @@ useHead({
 
   .hotel-sidebar-col .sticky-summary-card {
     border-top: 4px solid var(--dt-gold, #d2a749);
+  }
+}
+
+@media (max-width: 480px) {
+  .mobile-sticky-booking-bar {
+    gap: 8px;
+    padding: 9px 12px;
+    padding-bottom: max(9px, env(safe-area-inset-bottom));
+  }
+  .mobile-bar-price-amt {
+    font-size: 16.5px;
+  }
+  .mobile-bar-price-cur {
+    font-size: 10.5px;
+  }
+  .mobile-recap-toggle-btn {
+    padding: 8px 9px;
+    font-size: 10.5px;
+  }
+  .mobile-bar-cta-btn {
+    padding: 9px 13px;
+    font-size: 11px;
+    letter-spacing: 0.35px;
+  }
+  .mobile-bar-cta-btn .cta-label-full {
+    display: none;
+  }
+  .mobile-bar-cta-btn .cta-label-short {
+    display: inline;
+  }
+}
+
+@media (max-width: 360px) {
+  .mobile-bar-price-amt {
+    font-size: 15px;
+  }
+  .mobile-recap-toggle-btn span {
+    display: none;
+  }
+  .mobile-recap-toggle-btn {
+    padding: 8px;
+  }
+  .mobile-bar-cta-btn {
+    padding: 9px 10px;
+    font-size: 10.5px;
   }
 }
 

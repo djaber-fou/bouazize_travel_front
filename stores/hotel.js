@@ -250,13 +250,16 @@ export const useHotelStore = defineStore('hotel', {
           return;
         }
         const res = data?.data ?? {};
+        const normalizedInitial = Array.isArray(res.hotels)
+          ? res.hotels.map((h) => this._normalizeHotelLowestPrice(h))
+          : [];
         this.searchResults = {
           session_id: res.session_id ?? null,
-          hotels: Array.isArray(res.hotels) ? res.hotels : [],
-          total: res.total ?? (res.hotels ? res.hotels.length : 0),
+          hotels: normalizedInitial,
+          total: res.total ?? normalizedInitial.length,
           page: res.page ?? 1,
           per_page: res.per_page ?? 50,
-          displayed: res.displayed ?? (res.hotels ? res.hotels.length : 0),
+          displayed: res.displayed ?? normalizedInitial.length,
           has_more: res.has_more ?? false,
           criteria: res.criteria ?? null,
         };
@@ -264,13 +267,13 @@ export const useHotelStore = defineStore('hotel', {
 
         // Instantly populate allHotels with the full dataset from res.all_hotels
         if (Array.isArray(res.all_hotels) && res.all_hotels.length > 0) {
-          this.allHotels = res.all_hotels;
+          this.allHotels = res.all_hotels.map((h) => this._normalizeHotelLowestPrice(h));
           this.allHotelsLoaded = true;
         } else if (res.session_id && res.has_more) {
-          this._backgroundLoadAllHotels(res.session_id, Array.isArray(res.hotels) ? res.hotels : []);
+          this._backgroundLoadAllHotels(res.session_id, normalizedInitial);
         } else {
           // All results already in first chunk
-          this.allHotels = Array.isArray(res.hotels) ? [...res.hotels] : [];
+          this.allHotels = [...normalizedInitial];
           this.allHotelsLoaded = true;
         }
       } catch (err) {
@@ -294,7 +297,7 @@ export const useHotelStore = defineStore('hotel', {
         const data = await getAllHotelSearchResults(sessionId);
         const res = data?.data ?? {};
         if (Array.isArray(res.hotels) && res.hotels.length > 0) {
-          this.allHotels = res.hotels;
+          this.allHotels = res.hotels.map((h) => this._normalizeHotelLowestPrice(h));
           this.allHotelsLoaded = true;
           this.loadingAllHotels = false;
         } else if (attempt < 2) {
@@ -510,19 +513,104 @@ export const useHotelStore = defineStore('hotel', {
     },
 
     /**
-     * Synchronize live hotel details (cheapest verified rate, coordinates, distance, classification)
-     * back into allHotels & searchResults so returning to the results list reflects fresh live pricing.
+     * Normalize each hotel entry so lowest_price_dzd / final_price_dzd / room_code
+     * ALWAYS reflect the true cheapest agreement in its agreements[] list.
+     */
+    _normalizeHotelLowestPrice(h) {
+      if (!h || !Array.isArray(h.agreements) || h.agreements.length === 0) return h;
+      const sorted = [...h.agreements].sort((a, b) => {
+        const pA = Number(a?.final_price_dzd || a?.raw_price || 0);
+        const pB = Number(b?.final_price_dzd || b?.raw_price || 0);
+        if (pA !== pB) return pA - pB;
+        const immA = (a?.is_available !== false && !a?.is_on_request) ? 1 : 0;
+        const immB = (b?.is_available !== false && !b?.is_on_request) ? 1 : 0;
+        return immB - immA;
+      });
+      const cheapest = sorted[0];
+      const agPrice = Number(cheapest?.final_price_dzd || cheapest?.raw_price || 0);
+      const curPrice = Number(h.lowest_price_dzd ?? h.final_price_dzd ?? 0);
+      if (agPrice > 0 && (curPrice <= 0 || agPrice < curPrice)) {
+        return {
+          ...h,
+          lowest_price_dzd: agPrice,
+          final_price_dzd: agPrice,
+          net_price_dzd: cheapest.net_price_dzd ?? h.net_price_dzd,
+          room_code: cheapest.agreement_id || h.room_code,
+          room_type: cheapest.room_type || h.room_type,
+          room_basis_code: cheapest.room_basis_code || cheapest.room_basis || h.room_basis_code,
+          room_basis_name: cheapest.room_basis_name || h.room_basis_name,
+          meal_basis_code: cheapest.meal_basis_code || cheapest.meal_basis || h.meal_basis_code,
+          meal_basis_name: cheapest.meal_basis_name || h.meal_basis_name,
+          original_price_dzd: cheapest.original_price_dzd ?? h.original_price_dzd,
+          discount_percent: cheapest.discount_percent ?? h.discount_percent,
+          agreements: sorted,
+        };
+      }
+      return h;
+    },
+
+    /**
+     * Synchronize live hotel details (cheapest verified rate, room offer, coordinates, distance, classification)
+     * back into allHotels & searchResults so returning to the results list reflects fresh live pricing and exact order.
      */
     syncHotelLivePrice(hotelCode, details) {
       if (!hotelCode || !details) return;
       const targetId = String(hotelCode);
       const patch = {};
-      if (Number(details.lowest_price_dzd || 0) > 0) {
-        patch.lowest_price_dzd = Number(details.lowest_price_dzd);
-        patch.final_price_dzd = Number(details.lowest_price_dzd);
+
+      const sortedAgreements = Array.isArray(details.agreements) && details.agreements.length > 0
+        ? [...details.agreements].sort((a, b) => {
+            const pA = Number(a?.final_price_dzd || a?.raw_price || 0);
+            const pB = Number(b?.final_price_dzd || b?.raw_price || 0);
+            if (pA !== pB) return pA - pB;
+            const immA = (a?.is_available !== false && !a?.is_on_request) ? 1 : 0;
+            const immB = (b?.is_available !== false && !b?.is_on_request) ? 1 : 0;
+            if (immB !== immA) return immB - immA;
+            return (b?.is_fully_refundable ? 1 : 0) - (a?.is_fully_refundable ? 1 : 0);
+          })
+        : [];
+      const cheapest = sortedAgreements[0] || null;
+      const cheapestPrice = Number(cheapest?.final_price_dzd || cheapest?.raw_price || 0);
+      const detailPrice = Number(details.lowest_price_dzd || 0);
+      const liveLowest = cheapestPrice > 0 ? cheapestPrice : detailPrice;
+
+      if (liveLowest > 0) {
+        patch.lowest_price_dzd = liveLowest;
+        patch.final_price_dzd = liveLowest;
       }
-      if (details.net_price_dzd != null && Number(details.net_price_dzd) > 0) {
-        patch.net_price_dzd = Number(details.net_price_dzd);
+      const liveNet = cheapest?.net_price_dzd ?? details.net_price_dzd;
+      if (liveNet != null && Number(liveNet) > 0) {
+        patch.net_price_dzd = Number(liveNet);
+      }
+      if (cheapest) {
+        if (cheapest.agreement_id) patch.room_code = cheapest.agreement_id;
+        if (cheapest.room_type) patch.room_type = cheapest.room_type;
+        if (cheapest.room_basis_code || cheapest.room_basis) {
+          patch.room_basis_code = cheapest.room_basis_code || cheapest.room_basis;
+        }
+        if (cheapest.room_basis_name) patch.room_basis_name = cheapest.room_basis_name;
+        if (cheapest.meal_basis_code || cheapest.meal_basis) {
+          patch.meal_basis_code = cheapest.meal_basis_code || cheapest.meal_basis;
+        }
+        if (cheapest.meal_basis_name) patch.meal_basis_name = cheapest.meal_basis_name;
+        if (cheapest.breakfast_type) patch.breakfast_type = cheapest.breakfast_type;
+        patch.original_price_dzd = cheapest.original_price_dzd ?? null;
+        patch.discount_percent = Number(cheapest.discount_percent || 0);
+        patch.is_available = cheapest.is_available !== false;
+        patch.is_on_request = Boolean(cheapest.is_on_request);
+        patch.availability_type = patch.is_on_request ? 'on_request' : 'immediate';
+        patch.availability_label = patch.is_on_request ? 'Sur demande' : 'Confirmation immédiate';
+        patch.agreements = sortedAgreements;
+      }
+      if (typeof details.has_special_offer === 'boolean') patch.has_special_offer = details.has_special_offer;
+      if (details.special_offers_count != null) patch.special_offers_count = Number(details.special_offers_count);
+      if (details.max_discount_percent != null) patch.max_discount_percent = Number(details.max_discount_percent);
+      if (typeof details.has_immediate === 'boolean') patch.has_immediate = details.has_immediate;
+      if (typeof details.has_on_request === 'boolean') patch.has_on_request = details.has_on_request;
+      if (sortedAgreements.length > 0) {
+        const hasRef = sortedAgreements.some((a) => Boolean(a?.is_fully_refundable));
+        patch.has_refundable_offer = hasRef;
+        patch.is_fully_refundable = hasRef;
       }
       if (details.stars !== undefined && details.stars !== null) {
         patch.stars = Number(details.stars);
@@ -532,6 +620,8 @@ export const useHotelStore = defineStore('hotel', {
       if (details.classification_label) patch.classification_label = details.classification_label;
       if (details.location_code) patch.location_code = details.location_code;
       if (details.location_name) patch.location_name = details.location_name;
+      if (details.zone) patch.zone = details.zone;
+      if (details.zone_name) patch.zone_name = details.zone_name;
       if (details.distance_to_center_km !== undefined && details.distance_to_center_km !== null) {
         patch.distance_to_center_km = Number(details.distance_to_center_km);
       }
@@ -540,15 +630,16 @@ export const useHotelStore = defineStore('hotel', {
       if (details.longitude != null) patch.longitude = Number(details.longitude);
       if (Object.keys(patch).length === 0) return;
 
-      const applyPatch = (arr) => {
-        if (!Array.isArray(arr)) return;
+      const patchList = (arr) => {
+        if (!Array.isArray(arr) || arr.length === 0) return arr;
         const idx = arr.findIndex((h) => String(h.hotel_code || h.hotel_id) === targetId);
-        if (idx !== -1) {
-          arr[idx] = { ...arr[idx], ...patch };
-        }
+        if (idx === -1) return arr;
+        const next = [...arr];
+        next[idx] = { ...next[idx], ...patch };
+        return next;
       };
-      applyPatch(this.allHotels);
-      applyPatch(this.searchResults.hotels);
+      this.allHotels = patchList(this.allHotels);
+      this.searchResults.hotels = patchList(this.searchResults.hotels);
     },
 
     resetSearch() {

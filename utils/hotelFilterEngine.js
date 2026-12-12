@@ -65,7 +65,18 @@ export function hotelMaxDiscount(h) {
 }
 
 export function hotelPrice(h) {
-  return Number(h?.lowest_price_dzd ?? h?.final_price_dzd ?? 0);
+  if (!h) return 0;
+  let best = Number(h?.lowest_price_dzd ?? h?.final_price_dzd ?? 0);
+  if (!Number.isFinite(best) || best < 0) best = 0;
+  if (Array.isArray(h.agreements) && h.agreements.length > 0) {
+    for (const a of h.agreements) {
+      const p = Number(a?.final_price_dzd ?? a?.raw_price ?? 0);
+      if (Number.isFinite(p) && p > 0 && (best <= 0 || p < best)) {
+        best = p;
+      }
+    }
+  }
+  return best;
 }
 
 export function hotelStars(h) {

@@ -887,14 +887,14 @@
                     <div class="price-container">
                       <span class="price-nights-sub">{{ currentNights }} nuit{{ currentNights > 1 ? 's' : '' }} · Prix total</span>
                       <div
-                        v-if="hotel.original_price_dzd && hotel.original_price_dzd > (hotel.lowest_price_dzd || hotel.final_price_dzd)"
+                        v-if="hotel.original_price_dzd && hotel.original_price_dzd > hotelPrice(hotel)"
                         class="price-old-row"
                       >
                         <span class="price-old-val">{{ formatPrice(hotel.original_price_dzd) }} DZD</span>
                         <span v-if="hotel.discount_percent > 0" class="price-discount-chip">-{{ hotel.discount_percent }}%</span>
                       </div>
                       <div class="price-amount-row">
-                        <span class="price-val">{{ formatPrice(hotel.lowest_price_dzd || hotel.final_price_dzd) }}</span>
+                        <span class="price-val">{{ formatPrice(hotelPrice(hotel)) }}</span>
                         <span class="price-currency">DZD</span>
                       </div>
                       <div v-if="hotel.net_price_dzd != null" class="net-row">
@@ -1094,6 +1094,7 @@ import {
   parseFiltersFromQuery,
   serializeFiltersToQuery,
   resolveEffectiveCancellationPolicy,
+  hotelPrice,
   hotelHasRefundableOffer,
   hotelHasSpecialOffer,
   hotelIsPromo,
